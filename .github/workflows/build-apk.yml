@@ -15,11 +15,12 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
-      - uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: '8.5'
-      - name: Create gradle wrapper if missing
-        run: gradle wrapper --gradle-version 8.5
+      - name: Generate Gradle Wrapper
+        run: |
+          curl -sL https://services.gradle.org/distributions/gradle-8.5-bin.zip -o /tmp/gradle-8.5.zip
+          unzip -q /tmp/gradle-8.5.zip -d /tmp/gradle-bin
+          /tmp/gradle-bin/gradle-8.5/bin/gradle wrapper --gradle-version 8.5
+          chmod +x ./gradlew
       - name: Build Debug APK
         run: ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
