@@ -15,14 +15,14 @@
             android:layout_height="wrap_content"
             android:text="Nairo Client"
             android:textColor="#F1F5F9"
-            android:textSize="24sp"
+            android:textSize="26sp"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="20dp"
-            android:text="APK Test Sürümü"
+            android:text="İstemci Başlatıcı"
             android:textColor="#94A3B8"
             android:textSize="13sp" />
 
@@ -78,11 +78,11 @@
             android:textColor="#FFFFFF" />
 
         <Button
-            android:id="@+id/btnTest"
+            android:id="@+id/btnPlay"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:backgroundTint="#22C55E"
-            android:text="Test Et"
+            android:text="Oyna"
             android:textColor="#06120A" />
 
         <TextView
@@ -92,7 +92,7 @@
             android:layout_marginTop="16dp"
             android:background="#151A26"
             android:padding="14dp"
-            android:text="Uygulama test için hazır."
+            android:text="İzinler kontrol ediliyor..."
             android:textColor="#CBD5E1"
             android:textSize="13sp" />
 
