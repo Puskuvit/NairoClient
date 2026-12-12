@@ -2,99 +2,166 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0C0F16"
-    android:padding="20dp">
+    android:background="#090C12"
+    android:padding="18dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Nairo Client"
-            android:textColor="#F1F5F9"
-            android:textSize="26sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="20dp"
-            android:text="İstemci Başlatıcı"
-            android:textColor="#94A3B8"
-            android:textSize="13sp" />
-
-        <EditText
-            android:id="@+id/etUsername"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:background="#151A26"
-            android:hint="Kullanıcı Adı"
-            android:padding="14dp"
-            android:textColor="#F1F5F9"
-            android:textColorHint="#64748B" />
+            android:layout_marginBottom="14dp"
+            android:background="#121826"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="16dp">
 
-        <EditText
-            android:id="@+id/etVersion"
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="NAIRO CLIENT"
+                    android:textColor="#F8FAFC"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvSummaryBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Blitzz_  •  1.21.11  •  2048 MB  •  FABRIC"
+                    android:textColor="#38BDF8"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="#1E293B"
+                android:paddingLeft="10dp"
+                android:paddingRight="10dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:text="ONLINE"
+                android:textColor="#4ADE80"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:background="#151A26"
-            android:hint="Sürüm (ör. 26.3 veya 1.21.1)"
-            android:padding="14dp"
-            android:textColor="#F1F5F9"
-            android:textColorHint="#64748B" />
+            android:layout_marginBottom="14dp"
+            android:background="#111622"
+            android:orientation="vertical"
+            android:padding="16dp">
 
-        <EditText
-            android:id="@+id/etRam"
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:text="OYUNCU VE SÜRÜM AYARLARI"
+                android:textColor="#94A3B8"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/etUsername"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:background="#1B2234"
+                android:hint="Kullanıcı Adı"
+                android:padding="14dp"
+                android:textColor="#F8FAFC"
+                android:textColorHint="#64748B" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/etVersion"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginRight="8dp"
+                    android:layout_weight="1.3"
+                    android:background="#1B2234"
+                    android:hint="Sürüm"
+                    android:padding="14dp"
+                    android:textColor="#F8FAFC"
+                    android:textColorHint="#64748B" />
+
+                <EditText
+                    android:id="@+id/etRam"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="#1B2234"
+                    android:hint="RAM (MB)"
+                    android:inputType="number"
+                    android:padding="14dp"
+                    android:textColor="#F8FAFC"
+                    android:textColorHint="#64748B" />
+            </LinearLayout>
+
+            <CheckBox
+                android:id="@+id/cbFabric"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Fabric Mod Desteği Aktif"
+                android:textColor="#E2E8F0" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:background="#151A26"
-            android:hint="RAM (MB, ör. 2048)"
-            android:inputType="number"
-            android:padding="14dp"
-            android:textColor="#F1F5F9"
-            android:textColorHint="#64748B" />
+            android:orientation="horizontal">
 
-        <CheckBox
-            android:id="@+id/cbFabric"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="18dp"
-            android:text="Fabric Desteği"
-            android:textColor="#F1F5F9" />
+            <Button
+                android:id="@+id/btnSave"
+                android:layout_width="0dp"
+                android:layout_height="54dp"
+                android:layout_marginRight="10dp"
+                android:layout_weight="1"
+                android:backgroundTint="#1E293B"
+                android:text="Ayarları Kaydet"
+                android:textColor="#E2E8F0" />
 
-        <Button
-            android:id="@+id/btnSave"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:backgroundTint="#5865F2"
-            android:text="Ayarları Kaydet"
-            android:textColor="#FFFFFF" />
-
-        <Button
-            android:id="@+id/btnPlay"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:backgroundTint="#22C55E"
-            android:text="Oyna"
-            android:textColor="#06120A" />
+            <Button
+                android:id="@+id/btnPlay"
+                android:layout_width="0dp"
+                android:layout_height="54dp"
+                android:layout_weight="1.3"
+                android:backgroundTint="#16A34A"
+                android:text="OYNA"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvStatus"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="#151A26"
-            android:padding="14dp"
+            android:layout_marginTop="14dp"
+            android:background="#111622"
+            android:padding="12dp"
             android:text="İzinler kontrol ediliyor..."
-            android:textColor="#CBD5E1"
-            android:textSize="13sp" />
+            android:textColor="#94A3B8"
+            android:textSize="12sp" />
 
     </LinearLayout>
 </ScrollView>
