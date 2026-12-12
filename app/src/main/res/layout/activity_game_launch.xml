@@ -1,256 +1,295 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/pojavRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0D0608"
-    android:orientation="vertical"
-    android:padding="14dp">
+    android:background="#181818">
 
-    <!-- Üst Bilgi ve Başlatıcıya Dön -->
-    <LinearLayout
+    <!-- Oyun / JVM Durum Alanı -->
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:layout_height="match_parent"
+        android:layout_marginTop="56dp"
+        android:layout_marginBottom="136dp"
+        android:paddingStart="140dp"
+        android:paddingEnd="140dp">
 
         <TextView
-            android:id="@+id/tvLaunchInfo"
-            android:layout_width="0dp"
+            android:id="@+id/tvEngineInfo"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textColor="#FFF5F6"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
-        <Button
-            android:id="@+id/btnPauseResume"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:layout_marginStart="8dp"
-            android:backgroundTint="#7F1D1D"
-            android:text="Duraklat"
-            android:textColor="#FFFFFF"
+            android:background="#242424"
+            android:fontFamily="monospace"
+            android:padding="12dp"
+            android:textColor="#F3F4F6"
             android:textSize="12sp" />
+    </ScrollView>
 
-        <Button
-            android:id="@+id/btnBackToMenu"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:layout_marginStart="8dp"
-            android:backgroundTint="#1F1015"
-            android:text="Menü"
-            android:textColor="#FCA5A5"
-            android:textSize="12sp" />
-    </LinearLayout>
-
-    <!-- Orta Alan: Canlı Oyun Sahnesi + Düzenleme Paneli -->
+    <!-- Üst Sol: DEBUG / CHAT / KEYBOA / TAB / 3RD -->
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="10dp"
-        android:layout_weight="1"
-        android:orientation="horizontal">
-
-        <!-- Canlı Oyun Sahnesi -->
-        <FrameLayout
-            android:id="@+id/gameStage"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1.5"
-            android:background="#18090E">
-
-            <View
-                android:id="@+id/playerToken"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:background="#EF4444" />
-
-            <TextView
-                android:id="@+id/tvStageHud"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="top|start"
-                android:layout_margin="10dp"
-                android:background="#99090305"
-                android:padding="6dp"
-                android:textColor="#FECACA"
-                android:textSize="12sp" />
-        </FrameLayout>
-
-        <!-- Düzenleme Paneli -->
-        <ScrollView
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
-            android:background="#14070B"
-            android:padding="10dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="DÜZENLEME"
-                    android:textColor="#FCA5A5"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <EditText
-                    android:id="@+id/etWorldLabel"
-                    android:layout_width="match_parent"
-                    android:layout_height="42dp"
-                    android:layout_marginTop="8dp"
-                    android:background="#230E14"
-                    android:hint="Dünya / Etiket adı"
-                    android:padding="8dp"
-                    android:textColor="#FFF5F6"
-                    android:textColorHint="#A17A83"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/tvSpeedLabel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:text="Hız: 18"
-                    android:textColor="#E2C2C9"
-                    android:textSize="12sp" />
-
-                <SeekBar
-                    android:id="@+id/seekSpeed"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:max="50"
-                    android:progress="18" />
-
-                <TextView
-                    android:id="@+id/tvScaleLabel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="Boyut: 34dp"
-                    android:textColor="#E2C2C9"
-                    android:textSize="12sp" />
-
-                <SeekBar
-                    android:id="@+id/seekScale"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:max="40"
-                    android:progress="14" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal">
-
-                    <Button
-                        android:id="@+id/btnColorRed"
-                        android:layout_width="0dp"
-                        android:layout_height="38dp"
-                        android:layout_weight="1"
-                        android:backgroundTint="#DC2626"
-                        android:text="Kırmızı"
-                        android:textColor="#FFFFFF"
-                        android:textSize="11sp" />
-
-                    <Button
-                        android:id="@+id/btnColorGold"
-                        android:layout_width="0dp"
-                        android:layout_height="38dp"
-                        android:layout_marginStart="6dp"
-                        android:layout_weight="1"
-                        android:backgroundTint="#D97706"
-                        android:text="Altın"
-                        android:textColor="#FFFFFF"
-                        android:textSize="11sp" />
-
-                    <Button
-                        android:id="@+id/btnColorCyan"
-                        android:layout_width="0dp"
-                        android:layout_height="38dp"
-                        android:layout_marginStart="6dp"
-                        android:layout_weight="1"
-                        android:backgroundTint="#0284C7"
-                        android:text="Mavi"
-                        android:textColor="#FFFFFF"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <Button
-                    android:id="@+id/btnResetGame"
-                    android:layout_width="match_parent"
-                    android:layout_height="40dp"
-                    android:layout_marginTop="10dp"
-                    android:backgroundTint="#2A1118"
-                    android:text="Merkeze Sıfırla"
-                    android:textColor="#FFF5F6"
-                    android:textSize="12sp" />
-            </LinearLayout>
-        </ScrollView>
-    </LinearLayout>
-
-    <!-- Alt Kontrol Tuşları -->
-    <LinearLayout
-        android:layout_width="match_parent"
+        android:id="@+id/topLeftBar"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:layout_gravity="top|start"
+        android:layout_margin="8dp"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnDebug"
+                android:layout_width="64dp"
+                android:layout_height="34dp"
+                android:backgroundTint="#2B2B2B"
+                android:padding="0dp"
+                android:text="DEBUG"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp" />
+
+            <Button
+                android:id="@+id/btnChat"
+                android:layout_width="56dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="4dp"
+                android:backgroundTint="#2B2B2B"
+                android:padding="0dp"
+                android:text="CHAT"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp" />
+
+            <Button
+                android:id="@+id/btnKeyboa"
+                android:layout_width="64dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="4dp"
+                android:backgroundTint="#2B2B2B"
+                android:padding="0dp"
+                android:text="KEYBOA"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp" />
+
+            <Button
+                android:id="@+id/btnTab"
+                android:layout_width="48dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="4dp"
+                android:backgroundTint="#2B2B2B"
+                android:padding="0dp"
+                android:text="TAB"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp" />
+        </LinearLayout>
 
         <Button
-            android:id="@+id/btnLeft"
-            android:layout_width="64dp"
-            android:layout_height="48dp"
-            android:backgroundTint="#230E14"
-            android:text="◀"
-            android:textColor="#FFF5F6" />
-
-        <Button
-            android:id="@+id/btnUp"
-            android:layout_width="64dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="6dp"
-            android:backgroundTint="#230E14"
-            android:text="▲"
-            android:textColor="#FFF5F6" />
-
-        <Button
-            android:id="@+id/btnDown"
-            android:layout_width="64dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="6dp"
-            android:backgroundTint="#230E14"
-            android:text="▼"
-            android:textColor="#FFF5F6" />
-
-        <Button
-            android:id="@+id/btnRight"
-            android:layout_width="64dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="6dp"
-            android:backgroundTint="#230E14"
-            android:text="▶"
-            android:textColor="#FFF5F6" />
-
-        <View
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
-        <Button
-            android:id="@+id/btnAction"
-            android:layout_width="110dp"
-            android:layout_height="48dp"
-            android:backgroundTint="#DC2626"
-            android:text="HAMLE"
+            android:id="@+id/btn3rd"
+            android:layout_width="48dp"
+            android:layout_height="32dp"
+            android:layout_marginTop="4dp"
+            android:backgroundTint="#2B2B2B"
+            android:padding="0dp"
+            android:text="3RD"
             android:textColor="#FFFFFF"
-            android:textStyle="bold" />
+            android:textSize="10sp" />
     </LinearLayout>
 
-</LinearLayout>
+    <!-- Üst Orta: Dişli (Özelleştirme) Butonu -->
+    <Button
+        android:id="@+id/btnCogwheel"
+        android:layout_width="42dp"
+        android:layout_height="42dp"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="6dp"
+        android:backgroundTint="#2B2B2B"
+        android:padding="0dp"
+        android:text="⚙"
+        android:textColor="#FFFFFF"
+        android:textSize="16sp" />
+
+    <!-- Üst Sağ: DİZİN HAZIRLA + BAŞLAT + MOUSE -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_margin="8dp"
+        android:gravity="end"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnPrepareEnv"
+                android:layout_width="76dp"
+                android:layout_height="34dp"
+                android:backgroundTint="#374151"
+                android:padding="0dp"
+                android:text="HAZIRLA"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp" />
+
+            <Button
+                android:id="@+id/btnLaunchMc"
+                android:layout_width="82dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="4dp"
+                android:backgroundTint="#DC2626"
+                android:padding="0dp"
+                android:text="BAŞLAT"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp" />
+
+            <Button
+                android:id="@+id/btnMouseMode"
+                android:layout_width="66dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="4dp"
+                android:backgroundTint="#2B2B2B"
+                android:padding="0dp"
+                android:text="MOUSE"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvCustomizeHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="end"
+            android:text="Touch the cogwheel icon to open the context menu ⚙\nTap a button to customize: edit, resize, remove, or change its keybinds."
+            android:textColor="#CFCFCF"
+            android:textSize="10sp" />
+    </LinearLayout>
+
+    <!-- Sol Alt: PRI / ▲ / SEC + ◀ / ◇ / ▶ + INV -->
+    <LinearLayout
+        android:id="@+id/bottomLeftPad"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:layout_margin="8dp"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnPri"
+                android:layout_width="46dp"
+                android:layout_height="40dp"
+                android:backgroundTint="#2B2B2B"
+                android:padding="0dp"
+                android:text="PRI"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp" />
+
+            <Button
+                android:id="@+id/btnUp"
+                android:layout_width="46dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="3dp"
+                android:backgroundTint="#2B2B2B"
+                android:padding="0dp"
+                android:text="▲"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnSec"
+                android:layout_width="46dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="3dp"
+                android:backgroundTint="#2B2B2B"
+                android:padding="0dp"
+                android:text="SEC"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnLeft"
+                android:layout_width="46dp"
+                android:layout_height="40dp"
+                android:backgroundTint="#2B2B2B"
+                android:padding="0dp"
+                android:text="◀"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnCenter"
+                android:layout_width="46dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="3dp"
+                android:backgroundTint="#2B2B2B"
+                android:padding="0dp"
+                android:text="◇"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnRight"
+                android:layout_width="46dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="3dp"
+                android:backgroundTint="#2B2B2B"
+                android:padding="0dp"
+                android:text="▶"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnInv"
+                android:layout_width="46dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="49dp"
+                android:backgroundTint="#2B2B2B"
+                android:padding="0dp"
+                android:text="INV"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Sağ Alt: Koyu Kare Buton -->
+    <Button
+        android:id="@+id/btnRightPad"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="12dp"
+        android:backgroundTint="#171717"
+        android:padding="0dp"
+        android:text="■"
+        android:textColor="#A3A3A3"
+        android:textSize="12sp" />
+
+    <!-- Sanal Mouse İmleci -->
+    <View
+        android:id="@+id/virtualCursor"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:background="#EF4444"
+        android:visibility="gone" />
+
+</FrameLayout>

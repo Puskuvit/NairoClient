@@ -1,198 +1,317 @@
 package com.nairo.client
 
-import android.graphics.Color
+import android.annotation.SuppressLint
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.text.Editable
-import android.text.TextWatcher
+import android.view.MotionEvent
+import android.view.View
 import android.widget.Button
-import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.SeekBar
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import kotlin.math.max
-import kotlin.math.min
+import java.io.File
 
 class GameLaunchActivity : AppCompatActivity() {
 
-    private val handler = Handler(Looper.getMainLooper())
-    private var isRunning = true
-    private var stepSpeed = 18f
-    private var tokenSizePx = 68f
-    private var posX = 80f
-    private var posY = 80f
-    private var dx = 0f
-    private var dy = 0f
-    private var actionCount = 0
-    private var worldLabel = "Aktif Dünya"
+    private var customizeMode = false
+    private var mouseMode = false
+    private var lastEventText = "Hazır"
+    private var jvmOutputText = ""
 
-    private lateinit var gameStage: FrameLayout
-    private lateinit var playerToken: android.view.View
-    private lateinit var tvStageHud: TextView
+    private var version = "1.21.4"
+    private var renderer = "Vulkan / Angle"
+    private var ram = 3584
+    private var username = "NairoPlayer"
 
-    private val gameLoop = object : Runnable {
-        override fun run() {
-            if (isRunning) {
-                val maxX = max(0f, gameStage.width - tokenSizePx)
-                val maxY = max(0f, gameStage.height - tokenSizePx)
-                posX = min(maxX, max(0f, posX + dx))
-                posY = min(maxY, max(0f, posY + dy))
-                playerToken.translationX = posX
-                playerToken.translationY = posY
-                updateHud()
-            }
-            handler.postDelayed(this, 30L)
-        }
-    }
+    private lateinit var rootLayout: FrameLayout
+    private lateinit var cursorView: View
+    private lateinit var tvEngineInfo: TextView
 
+    private val customizableButtons = mutableListOf<Button>()
+
+    @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_game_launch)
 
-        val version = intent.getStringExtra("version") ?: "1.21.4"
-        val renderer = intent.getStringExtra("renderer") ?: "Vulkan / Angle"
-        val ram = intent.getIntExtra("ram", 3584)
-        val username = intent.getStringExtra("username") ?: "NairoPlayer"
+        version = intent.getStringExtra("version") ?: "1.21.4"
+        renderer = intent.getStringExtra("renderer") ?: "Vulkan / Angle"
+        ram = intent.getIntExtra("ram", 3584)
+        username = intent.getStringExtra("username") ?: "NairoPlayer"
 
-        val tvLaunchInfo = findViewById<TextView>(R.id.tvLaunchInfo)
-        val btnPauseResume = findViewById<Button>(R.id.btnPauseResume)
-        val btnBackToMenu = findViewById<Button>(R.id.btnBackToMenu)
-        val etWorldLabel = findViewById<EditText>(R.id.etWorldLabel)
-        val seekSpeed = findViewById<SeekBar>(R.id.seekSpeed)
-        val tvSpeedLabel = findViewById<TextView>(R.id.tvSpeedLabel)
-        val seekScale = findViewById<SeekBar>(R.id.seekScale)
-        val tvScaleLabel = findViewById<TextView>(R.id.tvScaleLabel)
+        rootLayout = findViewById(R.id.pojavRoot)
+        cursorView = findViewById(R.id.virtualCursor)
+        tvEngineInfo = findViewById(R.id.tvEngineInfo)
 
-        gameStage = findViewById(R.id.gameStage)
-        playerToken = findViewById(R.id.playerToken)
-        tvStageHud = findViewById(R.id.tvStageHud)
+        val btnCogwheel = findViewById<Button>(R.id.btnCogwheel)
+        val btnMouseMode = findViewById<Button>(R.id.btnMouseMode)
+        val btnLaunchMc = findViewById<Button>(R.id.btnLaunchMc)
+        val btnPrepareEnv = findViewById<Button>(R.id.btnPrepareEnv)
 
-        tvLaunchInfo.text = "$username • $version • $renderer • ${ram}MB"
-        etWorldLabel.setText(worldLabel)
+        val keyMappings = mapOf(
+            R.id.btnDebug to "F3 (DEBUG)",
+            R.id.btnChat to "T (CHAT)",
+            R.id.btnKeyboa to "KEYBOA",
+            R.id.btnTab to "TAB",
+            R.id.btn3rd to "F5 (3RD)",
+            R.id.btnPri to "SOL TIK (PRI)",
+            R.id.btnSec to "SAĞ TIK (SEC)",
+            R.id.btnUp to "W (İLERİ)",
+            R.id.btnLeft to "A (SOL)",
+            R.id.btnCenter to "SPACE (ZIPLA)",
+            R.id.btnRight to "D (SAĞ)",
+            R.id.btnInv to "E (INV)",
+            R.id.btnRightPad to "SHIFT / AKSİYON"
+        )
 
-        btnPauseResume.setOnClickListener {
-            isRunning = !isRunning
-            btnPauseResume.text = if (isRunning) "Duraklat" else "Devam"
-            updateHud()
+        keyMappings.forEach { (id, label) ->
+            val btn = findViewById<Button>(id)
+            btn.tag = label
+            customizableButtons.add(btn)
+            setupButtonBehavior(btn)
         }
 
-        btnBackToMenu.setOnClickListener {
-            isRunning = false
-            finish()
+        btnCogwheel.setOnClickListener { openCogwheelMenu() }
+
+        btnMouseMode.setOnClickListener {
+            mouseMode = !mouseMode
+            cursorView.visibility = if (mouseMode) View.VISIBLE else View.GONE
+            btnMouseMode.text = if (mouseMode) "MOUSE: ON" else "MOUSE"
+            lastEventText = if (mouseMode) "Sanal Mouse aktif" else "Sanal Mouse kapalı"
+            refreshInfo()
         }
 
-        findViewById<Button>(R.id.btnLeft).setOnClickListener {
-            dx = -stepSpeed
-            dy = 0f
-            posX = max(0f, posX - stepSpeed)
-            playerToken.translationX = posX
+        btnPrepareEnv.setOnClickListener {
+            prepareMinecraftDirs()
         }
-        findViewById<Button>(R.id.btnRight).setOnClickListener {
-            dx = stepSpeed
-            dy = 0f
-            val maxX = max(0f, gameStage.width - tokenSizePx)
-            posX = min(maxX, posX + stepSpeed)
-            playerToken.translationX = posX
+
+        btnLaunchMc.setOnClickListener {
+            tryStartMinecraft()
         }
-        findViewById<Button>(R.id.btnUp).setOnClickListener {
-            dy = -stepSpeed
-            dx = 0f
-            posY = max(0f, posY - stepSpeed)
-            playerToken.translationY = posY
+
+        rootLayout.setOnTouchListener { _, event ->
+            if (mouseMode) {
+                cursorView.translationX = event.x - (cursorView.width / 2f)
+                cursorView.translationY = event.y - (cursorView.height / 2f)
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> lastEventText = "Mouse Sol Tık @ (${event.x.toInt()}, ${event.y.toInt()})"
+                    MotionEvent.ACTION_MOVE -> lastEventText = "Mouse Hareket @ (${event.x.toInt()}, ${event.y.toInt()})"
+                }
+                refreshInfo()
+            }
+            false
         }
-        findViewById<Button>(R.id.btnDown).setOnClickListener {
-            dy = stepSpeed
-            dx = 0f
-            val maxY = max(0f, gameStage.height - tokenSizePx)
-            posY = min(maxY, posY + stepSpeed)
-            playerToken.translationY = posY
+
+        refreshInfo()
+    }
+
+    private fun prepareMinecraftDirs() {
+        val extDir = getExternalFilesDir(null) ?: filesDir
+        val mcDir = File(extDir, "minecraft")
+        val verDir = File(mcDir, "versions/$version")
+        val nativesDir = File(mcDir, "natives/$version")
+        val modsDir = File(mcDir, "mods")
+        verDir.mkdirs()
+        nativesDir.mkdirs()
+        modsDir.mkdirs()
+
+        val profileFile = File(mcDir, "nairo_profile.json")
+        profileFile.writeText(
+            """{"username":"$username","version":"$version","renderer":"$renderer","ram":$ram}"""
+        )
+
+        lastEventText = "Dizinler oluşturuldu: ${mcDir.absolutePath}"
+        refreshInfo()
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun setupButtonBehavior(btn: Button) {
+        var dragStartX = 0f
+        var dragStartY = 0f
+        var originTx = 0f
+        var originTy = 0f
+
+        btn.setOnTouchListener { v, event ->
+            if (customizeMode) {
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        dragStartX = event.rawX
+                        dragStartY = event.rawY
+                        originTx = v.translationX
+                        originTy = v.translationY
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        v.translationX = originTx + (event.rawX - dragStartX)
+                        v.translationY = originTy + (event.rawY - dragStartY)
+                    }
+                    MotionEvent.ACTION_UP -> openButtonCustomizeDialog(v as Button)
+                }
+                true
+            } else {
+                false
+            }
         }
-        findViewById<Button>(R.id.btnAction).setOnClickListener {
-            actionCount += 1
-            dx = 0f
-            dy = 0f
-            playerToken.animate().scaleX(1.22f).scaleY(1.22f).setDuration(90).withEndAction {
-                playerToken.animate().scaleX(1f).scaleY(1f).setDuration(90).start()
+
+        btn.setOnClickListener {
+            if (!customizeMode) {
+                lastEventText = "Tuş: ${btn.tag}"
+                refreshInfo()
+            }
+        }
+    }
+
+    private fun openCogwheelMenu() {
+        val options = arrayOf(
+            if (customizeMode) "Özelleştirme Modunu Kapat" else "Özelleştirme Modunu Aç (Sürükle/Düzenle)",
+            "Tüm Tuşları Gizle / Göster",
+            "Tuş Konum ve Boyutlarını Sıfırla",
+            "Launcher Menüsüne Dön"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("⚙ Pojav Kontrol Ayarları")
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> {
+                        customizeMode = !customizeMode
+                        lastEventText = if (customizeMode) "Özelleştirme AÇIK" else "Özelleştirme KAPALI"
+                        refreshInfo()
+                    }
+                    1 -> {
+                        val anyVisible = customizableButtons.any { it.visibility == View.VISIBLE }
+                        val targetVis = if (anyVisible) View.GONE else View.VISIBLE
+                        customizableButtons.forEach { it.visibility = targetVis }
+                        lastEventText = if (targetVis == View.GONE) "Tuşlar gizlendi." else "Tuşlar gösterildi."
+                        refreshInfo()
+                    }
+                    2 -> {
+                        customizableButtons.forEach { b ->
+                            b.translationX = 0f
+                            b.translationY = 0f
+                            b.scaleX = 1f
+                            b.scaleY = 1f
+                            b.visibility = View.VISIBLE
+                        }
+                        lastEventText = "Tüm tuşlar sıfırlandı."
+                        refreshInfo()
+                    }
+                    3 -> finish()
+                }
+            }
+            .show()
+    }
+
+    private fun openButtonCustomizeDialog(btn: Button) {
+        val actions = arrayOf(
+            "Büyüt (+15%)",
+            "Küçült (-15%)",
+            "Keybind Değiştir (F3 / E / TAB / SOL / SAĞ)",
+            "Tuşu Gizle"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Tuş Düzenle: ${btn.text}")
+            .setItems(actions) { _, which ->
+                when (which) {
+                    0 -> {
+                        btn.scaleX = (btn.scaleX * 1.15f).coerceAtMost(2.0f)
+                        btn.scaleY = (btn.scaleY * 1.15f).coerceAtMost(2.0f)
+                    }
+                    1 -> {
+                        btn.scaleX = (btn.scaleX * 0.85f).coerceAtLeast(0.5f)
+                        btn.scaleY = (btn.scaleY * 0.85f).coerceAtLeast(0.5f)
+                    }
+                    2 -> {
+                        val keyChoices = arrayOf("F3 (DEBUG)", "E (INV)", "TAB", "SOL TIK (PRI)", "SAĞ TIK (SEC)", "F5 (3RD)")
+                        AlertDialog.Builder(this)
+                            .setTitle("Yeni Keybind Seç")
+                            .setItems(keyChoices) { _, kIdx ->
+                                val chosen = keyChoices[kIdx]
+                                btn.tag = chosen
+                                btn.text = chosen.substringBefore(" ")
+                                lastEventText = "Keybind -> $chosen"
+                                refreshInfo()
+                            }
+                            .show()
+                    }
+                    3 -> btn.visibility = View.GONE
+                }
+            }
+            .show()
+    }
+
+    private fun findJavaBinary(): File? {
+        val ext = getExternalFilesDir(null)
+        val candidates = listOf(
+            "/data/data/com.termux/files/usr/bin/java",
+            "/data/data/com.termux/files/usr/lib/jvm/java-21-openjdk/bin/java",
+            "/data/data/com.termux/files/usr/lib/jvm/java-17-openjdk/bin/java",
+            File(ext, "jre/bin/java").absolutePath,
+            "/sdcard/NairoClient/jre/bin/java"
+        )
+        return candidates.map { File(it) }.firstOrNull { it.exists() && it.canExecute() }
+    }
+
+    private fun tryStartMinecraft() {
+        val javaBin = findJavaBinary()
+        val extDir = getExternalFilesDir(null) ?: filesDir
+        val mcDir = File(extDir, "minecraft")
+        val verJar = File(mcDir, "versions/$version/$version.jar")
+
+        if (javaBin == null) {
+            lastEventText = "JRE bulunamadı! Termux'ta 'pkg install openjdk-21' kurabilir veya JRE'yi ${File(extDir, "jre/bin/java").absolutePath} yoluna koyabilirsin."
+            refreshInfo()
+            return
+        }
+
+        if (!verJar.exists()) {
+            lastEventText = "Sürüm JAR eksik! Önce HAZIRLA'ya bas, sonra ${verJar.absolutePath} konumuna $version client.jar dosyasını koy."
+            refreshInfo()
+            return
+        }
+
+        try {
+            val pb = ProcessBuilder(
+                javaBin.absolutePath,
+                "-Xms512M",
+                "-Xmx${ram}M",
+                "-Djava.library.path=${File(mcDir, "natives/$version").absolutePath}",
+                "-cp",
+                verJar.absolutePath,
+                "net.minecraft.client.main.Main",
+                "--username", username,
+                "--version", version,
+                "--gameDir", mcDir.absolutePath
+            )
+            pb.redirectErrorStream(true)
+            val proc = pb.start()
+            lastEventText = "Minecraft Java süreci başlatıldı ($version - $username)"
+            Thread {
+                val out = proc.inputStream.bufferedReader().use { it.readText() }.takeLast(600)
+                runOnUiThread {
+                    jvmOutputText = out.trim()
+                    refreshInfo()
+                }
             }.start()
-            updateHud()
+        } catch (e: Exception) {
+            lastEventText = "JVM Hatası: ${e.message}"
         }
-
-        etWorldLabel.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                worldLabel = s?.toString()?.ifBlank { "Aktif Dünya" } ?: "Aktif Dünya"
-                updateHud()
-            }
-            override fun afterTextChanged(s: Editable?) {}
-        })
-
-        seekSpeed.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                stepSpeed = max(4f, progress.toFloat())
-                tvSpeedLabel.text = "Hız: ${stepSpeed.toInt()}"
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-        })
-
-        seekScale.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                val dp = 24 + progress
-                tokenSizePx = dp * resources.displayMetrics.density
-                val lp = playerToken.layoutParams
-                lp.width = tokenSizePx.toInt()
-                lp.height = tokenSizePx.toInt()
-                playerToken.layoutParams = lp
-                tvScaleLabel.text = "Boyut: ${dp}dp"
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-        })
-
-        findViewById<Button>(R.id.btnColorRed).setOnClickListener {
-            playerToken.setBackgroundColor(Color.parseColor("#EF4444"))
-        }
-        findViewById<Button>(R.id.btnColorGold).setOnClickListener {
-            playerToken.setBackgroundColor(Color.parseColor("#F59E0B"))
-        }
-        findViewById<Button>(R.id.btnColorCyan).setOnClickListener {
-            playerToken.setBackgroundColor(Color.parseColor("#0EA5E9"))
-        }
-        findViewById<Button>(R.id.btnResetGame).setOnClickListener {
-            dx = 0f
-            dy = 0f
-            posX = max(0f, (gameStage.width - tokenSizePx) / 2f)
-            posY = max(0f, (gameStage.height - tokenSizePx) / 2f)
-            playerToken.translationX = posX
-            playerToken.translationY = posY
-            updateHud()
-        }
-
-        gameStage.post {
-            posX = max(0f, (gameStage.width - tokenSizePx) / 2f)
-            posY = max(0f, (gameStage.height - tokenSizePx) / 2f)
-            playerToken.translationX = posX
-            playerToken.translationY = posY
-            updateHud()
-        }
+        refreshInfo()
     }
 
-    private fun updateHud() {
-        val stateText = if (isRunning) "ÇALIŞIYOR" else "DURAKLADI"
-        tvStageHud.text = "$worldLabel • $stateText • Hamle: $actionCount"
-    }
-
-    override fun onResume() {
-        super.onResume()
-        isRunning = true
-        handler.post(gameLoop)
-    }
-
-    override fun onPause() {
-        super.onPause()
-        isRunning = false
-        handler.removeCallbacks(gameLoop)
+    private fun refreshInfo() {
+        val javaBin = findJavaBinary()
+        val extDir = getExternalFilesDir(null) ?: filesDir
+        val verJar = File(extDir, "minecraft/versions/$version/$version.jar")
+        tvEngineInfo.text = buildString {
+            appendLine("NAIRO CLIENT • MINECRAFT JAVA BAŞLATICI")
+            appendLine("Oyuncu      : $username | Sürüm: $version | RAM: ${ram}MB")
+            appendLine("İşleyici    : $renderer")
+            appendLine("Java (JRE)  : ${javaBin?.absolutePath ?: "Eksik (JRE gerekli)"}")
+            appendLine("Version JAR : ${if (verJar.exists()) "Hazır (${verJar.absolutePath})" else "Eksik (${verJar.absolutePath})"}")
+            appendLine("Durum       : $lastEventText")
+            if (jvmOutputText.isNotBlank()) {
+                appendLine("--- JVM Çıktısı ---")
+                appendLine(jvmOutputText)
+            }
+        }
     }
 }
