@@ -1,53 +1,30 @@
 package com.nairo.client
 
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 
 class GameLaunchActivity : AppCompatActivity() {
 
-    private val handler = Handler(Looper.getMainLooper())
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_game_launch)
 
-        val user = intent.getStringExtra("username") ?: "Blitzz_"
-        val ver = intent.getStringExtra("version") ?: "1.21.11"
-        val ram = intent.getIntExtra("ram", 2048)
-        val fabric = intent.getBooleanExtra("fabric", true)
+        val tvLaunchInfo = findViewById<TextView>(R.id.tvLaunchInfo)
+        val tvLaunchLog = findViewById<TextView>(R.id.tvLaunchLog)
+        val btnBackToMenu = findViewById<Button>(R.id.btnBackToMenu)
 
-        val tvInfo = findViewById<TextView>(R.id.tvLaunchInfo)
-        val tvLog = findViewById<TextView>(R.id.tvLaunchLog)
-        val btnBack = findViewById<Button>(R.id.btnBackToMenu)
-
-        tvInfo.text = "Oyuncu: $user  •  Sürüm: $ver  •  RAM: ${ram} MB  •  Fabric: ${if (fabric) "Açık" else "Kapalı"}"
-
-        val steps = listOf(
-            "[+] Nairo Client profili yüklendi ($user)",
-            "[+] Sürüm hazırlandı: $ver ${if (fabric) "+ Fabric" else "(Vanilla)"}",
-            "[+] Ayrılan bellek: ${ram} MB",
-            "[✓] Oyun oturumu aktif."
-        )
-
-        val sb = StringBuilder()
-        steps.forEachIndexed { index, line ->
-            handler.postDelayed({
-                sb.append(line).append("\n")
-                tvLog.text = sb.toString()
-            }, index * 300L)
+        val source = intent.getStringExtra("source") ?: "NairoClient"
+        tvLaunchInfo.text = "Kaynak: $source  •  Oturum Aktif"
+        tvLaunchLog.text = buildString {
+            appendLine("[NairoClient] Oturum başlatma ekranı açıldı.")
+            appendLine("[NairoClient] Arayüz: launcher_menu_ui (Kırmızı Seri)")
+            appendLine("[NairoClient] Dizinler ve oturum günlükleri hazır.")
         }
 
-        btnBack.setOnClickListener {
+        btnBackToMenu.setOnClickListener {
             finish()
         }
-    }
-
-    override fun onDestroy() {
-        handler.removeCallbacksAndMessages(null)
-        super.onDestroy()
     }
 }

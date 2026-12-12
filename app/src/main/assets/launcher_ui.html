@@ -1,0 +1,1822 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>Nairo Client</title>
+  <style>
+    :root {
+      --bg-main: #0e0608;
+      --bg-panel: #180a0e;
+      --bg-card: #230e14;
+      --bg-card-hover: #32131c;
+      --border: #3f1722;
+      --accent: #ef4444;
+      --accent-hover: #dc2626;
+      --accent-glow: rgba(239, 68, 68, 0.35);
+      --accent-soft: rgba(239, 68, 68, 0.18);
+      --text: #fff5f6;
+      --muted: #c79ea7;
+      --ok: #34d399;
+      --warn: #fbbf24;
+    }
+    * {
+      box-sizing: border-box;
+      pointer-events: auto;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top right, rgba(239, 68, 68, 0.14), transparent 45%), var(--bg-main);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    button, input, select {
+      font-family: inherit;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    input {
+      cursor: text;
+    }
+
+    @keyframes viewFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    @keyframes modalPopIn {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    @keyframes barSelectPulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      50% { transform: scale(1.025); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    @keyframes spinRing {
+      to { transform: rotate(360deg); }
+    }
+
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+    .sidebar {
+      width: 230px;
+      background: #13070a;
+      border-right: 1px solid var(--border);
+      padding: 16px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px 16px 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #ff4d4d, #991b1b);
+      box-shadow: 0 0 18px var(--accent-glow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 19px;
+      color: #fff;
+      flex-shrink: 0;
+      transition: transform 0.25s ease;
+    }
+    .brand:hover .brand-logo {
+      transform: rotate(-6deg) scale(1.06);
+    }
+    .brand-title {
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 0.2px;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .nav-btn {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 11px 13px;
+      border-radius: 11px;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.16s ease, border-color 0.2s ease;
+    }
+    .nav-btn:hover {
+      background: var(--bg-card);
+      color: var(--text);
+      transform: translateX(3px);
+    }
+    .nav-btn.active {
+      background: var(--accent-soft);
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #fff;
+      font-weight: 600;
+      transform: translateX(4px);
+    }
+    .main-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      position: relative;
+      z-index: 1;
+    }
+    .topbar {
+      min-height: 62px;
+      padding: 10px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: rgba(19, 7, 10, 0.82);
+    }
+    .top-info {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chip-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+    .chip-btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .chip-btn:active {
+      transform: scale(0.96);
+    }
+    .content {
+      flex: 1;
+      padding: 20px 24px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .view {
+      display: none;
+    }
+    .view.active {
+      display: block;
+      animation: viewFadeIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section-title {
+      margin: 0 0 6px 0;
+      font-size: 23px;
+      font-weight: 700;
+    }
+    .section-sub {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+    .hero-card {
+      background: linear-gradient(160deg, rgba(239, 68, 68, 0.12), transparent 55%), var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .stat-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .stat-box:hover {
+      transform: translateY(-2px);
+      border-color: rgba(239, 68, 68, 0.5);
+    }
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .stat-val {
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .play-controls {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      color: #fff;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 22px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 4px 16px rgba(239, 68, 68, 0.28);
+      transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(239, 68, 68, 0.42);
+    }
+    .btn-primary:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+    .btn-stop {
+      background: #3b0d17;
+      color: #fecaca;
+      border: 1px solid #f87171;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      transition: transform 0.16s ease, background 0.2s ease;
+    }
+    .btn-stop:hover {
+      background: #581120;
+      transform: translateY(-2px);
+    }
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 14px;
+      font-size: 13px;
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+    .btn-secondary:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .btn-secondary:active {
+      transform: scale(0.96);
+    }
+    .search-row {
+      display: flex;
+      gap: 10px;
+      margin: 12px 0;
+      flex-wrap: wrap;
+    }
+    .search-input {
+      flex: 1;
+      min-width: 210px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 10px 14px;
+      font-size: 14px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.22);
+    }
+    .action-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+    .pill:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .pill:active {
+      transform: scale(0.95);
+    }
+    .pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .list-item {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px 15px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .list-item:hover {
+      background: var(--bg-card);
+      border-color: rgba(239, 68, 68, 0.45);
+      transform: translateX(3px);
+    }
+    .item-left {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      flex: 1;
+      min-width: 220px;
+    }
+    .item-thumb {
+      width: 50px;
+      height: 50px;
+      border-radius: 11px;
+      object-fit: cover;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .item-thumb-fallback {
+      width: 50px;
+      height: 50px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.28), rgba(153, 27, 27, 0.25));
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: #fca5a5;
+      flex-shrink: 0;
+    }
+    .item-title {
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .item-desc {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 3px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #fca5a5;
+      margin-left: 6px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .grid-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 16px;
+      text-align: left;
+      width: 100%;
+      color: var(--text);
+      transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+    .grid-card:hover {
+      background: var(--bg-card);
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .grid-card:active {
+      transform: scale(0.98);
+    }
+    .log-box {
+      margin-top: 16px;
+      background: #090305;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: monospace;
+      font-size: 12px;
+      color: #fecaca;
+      max-height: 150px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    .footer-bar {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Sürüm ve Renderer Seçim Modalı (Animasyonlu Barlar) */
+    .version-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 2, 4, 0.86);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 110;
+    }
+    .version-backdrop.open {
+      display: flex;
+    }
+    .version-panel {
+      width: 100%;
+      max-width: 640px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      background: #17080d;
+      border: 1px solid #4e1a28;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
+      border-radius: 20px;
+      padding: 20px;
+      animation: modalPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ver-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .version-bars {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .ver-bar {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px 15px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      opacity: 0;
+      transform: translateX(-16px);
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .version-backdrop.open .ver-bar {
+      animation: viewFadeIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .ver-bar:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent);
+      transform: translateX(5px) scale(1.01);
+    }
+    .ver-bar:active {
+      transform: scale(0.97);
+    }
+    .ver-bar.selected {
+      background: linear-gradient(90deg, rgba(239, 68, 68, 0.28), rgba(185, 28, 28, 0.12));
+      border-color: #ff5c5c;
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.24);
+    }
+    .ver-bar.picking {
+      animation: barSelectPulse 0.42s ease;
+    }
+    .ver-bar-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .ver-bar-title {
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .ver-bar-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .ver-bar-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #fca5a5;
+      white-space: nowrap;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 2, 4, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 99;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal {
+      width: 100%;
+      max-width: 640px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      animation: modalPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .loader-backdrop {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(239, 68, 68, 0.22), rgba(10, 3, 5, 0.96) 70%);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 120;
+    }
+    .loader-backdrop.open {
+      display: flex;
+    }
+    .loader-card {
+      width: 100%;
+      max-width: 540px;
+      background: #17080d;
+      border: 1px solid #521c2a;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+      border-radius: 20px;
+      padding: 26px;
+      animation: modalPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .loader-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .loader-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .loader-spinner {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      border: 2.5px solid rgba(252, 165, 165, 0.25);
+      border-top-color: #ff5c5c;
+      animation: spinRing 0.8s linear infinite;
+    }
+    .loader-spinner.done {
+      animation: none;
+      border-color: var(--ok);
+      background: rgba(52, 211, 153, 0.25);
+    }
+    .loader-spinner.warn {
+      animation: none;
+      border-color: var(--warn);
+      background: rgba(251, 191, 36, 0.25);
+    }
+    .loader-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+    }
+    .loader-pct {
+      font-size: 18px;
+      font-weight: 800;
+      color: #fca5a5;
+    }
+    .loader-step {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: #2b0f17;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 16px 0;
+      border: 1px solid #491825;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #dc2626, #ff5c5c);
+      transition: width 0.25s ease;
+    }
+    .loader-log {
+      background: #090305;
+      border: 1px solid #35131c;
+      border-radius: 12px;
+      padding: 12px;
+      font-family: monospace;
+      font-size: 12px;
+      color: #fecaca;
+      height: 135px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    .loader-actions {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .loader-hint {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .modal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .acc-tile {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: left;
+      color: var(--text);
+      width: 100%;
+      transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .acc-tile:hover {
+      border-color: var(--accent);
+      background: var(--bg-card-hover);
+      transform: translateY(-2px);
+    }
+    @media (max-width: 720px) {
+      .app-shell {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        flex-direction: row;
+        overflow-x: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+        padding: 8px;
+        gap: 6px;
+      }
+      .brand {
+        border-bottom: 0;
+        margin-bottom: 0;
+        padding: 4px 8px;
+      }
+      .nav-btn {
+        width: auto;
+        white-space: nowrap;
+        padding: 9px 12px;
+      }
+      .modal-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar-nav">
+      <div class="brand">
+        <div class="brand-logo">N</div>
+        <div>
+          <div class="brand-title">Nairo Client</div>
+          <div class="brand-sub">Kırmızı Seri • v0.9.2</div>
+        </div>
+      </div>
+      <button type="button" class="nav-btn active" data-view="play">▶ Oyna</button>
+      <button type="button" class="nav-btn" data-view="worlds">🌍 Dünyalar</button>
+      <button type="button" class="nav-btn" data-view="modpacks">📦 Modpaketler</button>
+      <button type="button" class="nav-btn" data-view="mods">▦ Modlar</button>
+      <button type="button" class="nav-btn" data-view="resourcepacks">❖ Kaynak Paketleri</button>
+      <button type="button" class="nav-btn" data-view="shaders">✳ Gölgelendiriciler</button>
+      <button type="button" class="nav-btn" data-view="installed">❏ Kurulu İçerik</button>
+      <button type="button" class="nav-btn" data-view="settings">⚙ Ayarlar</button>
+      <button type="button" class="nav-btn" data-view="skins">▣ Skinler</button>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="top-info" id="top-summary">Sürüm: 1.21.4 • İşleyici: Vulkan / Angle • RAM: 3584 MB</div>
+        <div class="top-actions">
+          <button type="button" class="chip-btn" id="btn-top-version">◈ Sürüm: 1.21.4</button>
+          <button type="button" class="chip-btn" id="btn-top-settings">⚙ Ayarlar</button>
+          <button type="button" class="chip-btn" id="btn-top-account">👤 <span id="top-username">NairoPlayer</span> ▾</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div>
+          <section id="view-play" class="view active">
+            <div class="hero-card">
+              <h2 class="section-title">Nairo Client — Oyuna Hazır</h2>
+              <div class="section-sub" id="play-meta">Minecraft 1.21.4 • Vulkan / Angle</div>
+
+              <div class="stats-row">
+                <div class="stat-box">
+                  <div class="stat-label">Aktif Sürüm</div>
+                  <div class="stat-val" id="stat-ver">1.21.4</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">İşleyici</div>
+                  <div class="stat-val" id="stat-ren">Vulkan / Angle</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">Bellek (RAM)</div>
+                  <div class="stat-val" id="stat-ram">3584 MB</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">Durum</div>
+                  <div class="stat-val" id="stat-status" style="color:var(--ok);">HAZIR</div>
+                </div>
+              </div>
+
+              <div class="play-controls">
+                <button type="button" class="btn-primary" id="btn-launch">▶ Başlat</button>
+                <button type="button" class="btn-stop" id="btn-stop" style="display:none;">■ Durdur</button>
+                <button type="button" class="btn-secondary" id="btn-open-versions">◈ Sürüm Seç (1.21.4) ▾</button>
+                <button type="button" class="btn-secondary" id="btn-open-renderers">✳ Renderer Seç (Vulkan / Angle) ▾</button>
+              </div>
+              <div class="log-box" id="console-log">[NairoClient] Arayüz hazır.</div>
+            </div>
+          </section>
+
+          <section id="view-worlds" class="view">
+            <h2 class="section-title">Dünyalar</h2>
+            <div class="section-sub">Kayıtlı tek oyunculu dünyalarını yönet, başlat veya yeni dünya oluştur.</div>
+            <div class="action-strip">
+              <button type="button" class="btn-primary" id="btn-new-world">+ Yeni Dünya Ekle</button>
+              <button type="button" class="pill" id="btn-world-refresh">Listeyi Yenile</button>
+            </div>
+            <div id="worlds-list"></div>
+          </section>
+
+          <section id="view-modpacks" class="view">
+            <h2 class="section-title">Modpaketler (Modrinth)</h2>
+            <div class="section-sub">Modrinth üzerinden modpaket ara, görsellerini gör ve listene ekle.</div>
+            <div class="search-row">
+              <input type="text" id="mp-search-input" class="search-input" placeholder="Modpaket ara (örnek: fabulously optimized, cobblemon)..." />
+              <button type="button" class="btn-primary" id="btn-mp-search">Ara</button>
+            </div>
+            <div class="action-strip">
+              <button type="button" class="pill" id="btn-mp-import">Paket İçe Aktar</button>
+              <span id="mp-count">Modrinth modpaketleri yükleniyor...</span>
+            </div>
+            <div id="mp-list"></div>
+          </section>
+
+          <section id="view-mods" class="view">
+            <h2 class="section-title">Modlar (Modrinth)</h2>
+            <div class="section-sub">Modrinth üzerinden performans, teknik ve oyun içi modları ara.</div>
+            <div class="search-row">
+              <input type="text" id="mod-search-input" class="search-input" placeholder="Mod ara (örnek: sodium, lithium, iris, fabric api)..." />
+              <button type="button" class="btn-primary" id="btn-mod-search">Ara</button>
+            </div>
+            <div class="action-strip">
+              <button type="button" class="pill" id="btn-mod-folder">Klasör Yolu</button>
+              <button type="button" class="pill" id="btn-mod-import">Dosya İçe Aktar</button>
+              <span id="mods-count">Modrinth modları yükleniyor...</span>
+            </div>
+            <div id="mods-list"></div>
+          </section>
+
+          <section id="view-resourcepacks" class="view">
+            <h2 class="section-title">Kaynak Paketleri (Modrinth)</h2>
+            <div class="section-sub">Doku ve arayüz kaynak paketlerini Modrinth'ten ara.</div>
+            <div class="search-row">
+              <input type="text" id="rp-search-input" class="search-input" placeholder="Kaynak paketi ara (örnek: fresh animations, faithless)..." />
+              <button type="button" class="btn-primary" id="btn-rp-search">Ara</button>
+            </div>
+            <div class="action-strip">
+              <button type="button" class="pill" id="btn-rp-folder">Klasör Yolu</button>
+              <button type="button" class="pill" id="btn-rp-import">Paket İçe Aktar</button>
+              <span id="rp-count">Modrinth kaynak paketleri yükleniyor...</span>
+            </div>
+            <div id="rp-list"></div>
+          </section>
+
+          <section id="view-shaders" class="view">
+            <h2 class="section-title">Gölgelendiriciler (Modrinth)</h2>
+            <div class="section-sub">Shader paketlerini Modrinth üzerinden ara ve aktif/pasif yönet.</div>
+            <div class="search-row">
+              <input type="text" id="sh-search-input" class="search-input" placeholder="Gölgelendirici ara (örnek: complementary, bsl, makeups)..." />
+              <button type="button" class="btn-primary" id="btn-sh-search">Ara</button>
+            </div>
+            <div class="action-strip">
+              <button type="button" class="pill active" id="btn-sh-modrinth">Modrinth Kataloğu</button>
+              <button type="button" class="pill" id="btn-sh-folder">Klasör Yolu</button>
+              <span id="sh-count">Modrinth gölgelendiricileri yükleniyor...</span>
+            </div>
+            <div id="sh-list"></div>
+          </section>
+
+          <section id="view-installed" class="view">
+            <h2 class="section-title">Kurulu İçerik Kütüphanesi</h2>
+            <div class="section-sub">Eklediğin mod, kaynak paketi, gölgelendirici ve modpaketleri aç/kapat veya sil.</div>
+            <div class="search-row">
+              <input type="text" id="installed-filter" class="search-input" placeholder="Kurulu içeriklerde ara..." />
+              <button type="button" class="pill" id="btn-sort-installed">Sırala: A-Z</button>
+            </div>
+            <div class="action-strip" id="installed-filter-strip">
+              <button type="button" class="pill active" data-type="all">Tümü</button>
+              <button type="button" class="pill" data-type="mod">Modlar</button>
+              <button type="button" class="pill" data-type="modpack">Modpaketler</button>
+              <button type="button" class="pill" data-type="resourcepack">Kaynak Paketleri</button>
+              <button type="button" class="pill" data-type="shader">Gölgelendiriciler</button>
+            </div>
+            <div id="installed-list"></div>
+          </section>
+
+          <section id="view-settings" class="view">
+            <h2 class="section-title">Ayarlar</h2>
+            <div class="section-sub">Başlatıcı, performans, hesap ve tanı araçları.</div>
+            <div class="grid-2">
+              <button type="button" class="grid-card" id="card-video-settings">
+                <div class="item-title">Görüntü ve Performans</div>
+                <div class="item-desc">İşleyici: <span id="set-renderer">Vulkan / Angle</span> • RAM: <span id="set-ram">3584</span> MB</div>
+              </button>
+              <button type="button" class="grid-card" id="card-ram-cycle">
+                <div class="item-title">RAM Miktarını Değiştir</div>
+                <div class="item-desc">2048 MB / 3584 MB / 4096 MB arasında geçiş yap</div>
+              </button>
+              <button type="button" class="grid-card" id="card-diagnostics">
+                <div class="item-title">Tanılama ve Günlükler</div>
+                <div class="item-desc">Java durumu ve başlatıcı kayıtlarını kontrol et</div>
+              </button>
+              <button type="button" class="grid-card" id="card-account-settings">
+                <div class="item-title">Hesap Yönetimi</div>
+                <div class="item-desc">Çevrimdışı, Ely.by, Microsoft ve kayıtlı hesaplar</div>
+              </button>
+            </div>
+          </section>
+
+          <section id="view-skins" class="view">
+            <h2 class="section-title">Skin ve Pelerin Stüdyosu</h2>
+            <div class="section-sub">Kol modelini seç ve yerel skin/pelerin profillerini yönet.</div>
+            <div class="action-strip">
+              <button type="button" class="pill active" id="btn-arm-classic">Kol Modeli: Klasik (4px)</button>
+              <button type="button" class="pill" id="btn-arm-slim">Kol Modeli: İnce (3px)</button>
+            </div>
+            <div class="grid-2" id="skins-list"></div>
+          </section>
+        </div>
+
+        <footer class="footer-bar">
+          <span id="status-note">Nairo Client hazır.</span>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="chip-btn" id="btn-footer-info">Sistem Durumu</button>
+          </div>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- Sürüm Seçim Ekranı (1.13+ .. 26.4, Snapshot, Beta, Alfa, 1 Nisan) -->
+  <div id="version-modal" class="version-backdrop">
+    <div class="version-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <div>
+          <h2 style="margin:0;font-size:20px;font-weight:800;">Minecraft Sürümü Seç</h2>
+          <div class="item-desc">Sürüm veya özel dal seç — bir bara bastığında animasyonla aktifleşir</div>
+        </div>
+        <button type="button" class="chip-btn" id="btn-close-version-x">✕</button>
+      </div>
+      <div class="ver-tabs" id="ver-cat-tabs">
+        <button type="button" class="pill active" data-ver-cat="all">Tümü</button>
+        <button type="button" class="pill" data-ver-cat="release">1.13+ / 26+</button>
+        <button type="button" class="pill" data-ver-cat="snapshot">Snapshot</button>
+        <button type="button" class="pill" data-ver-cat="beta">Beta</button>
+        <button type="button" class="pill" data-ver-cat="alpha">Alfa</button>
+        <button type="button" class="pill" data-ver-cat="april">1 Nisan</button>
+      </div>
+      <div class="version-bars" id="version-bars-list"></div>
+      <div style="margin-top:14px;display:flex;justify-content:flex-end;">
+        <button type="button" class="btn-secondary" id="btn-close-version">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Renderer Seçim Ekranı (Sürüm Seçimi ile Aynı Animasyonlu Bar Yapısı) -->
+  <div id="renderer-modal" class="version-backdrop">
+    <div class="version-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <div>
+          <h2 style="margin:0;font-size:20px;font-weight:800;">Renderer (İşleyici) Seç</h2>
+          <div class="item-desc">Grafik sürücüsü seç — bir bara bastığında animasyonla aktifleşir</div>
+        </div>
+        <button type="button" class="chip-btn" id="btn-close-renderer-x">✕</button>
+      </div>
+      <div class="ver-tabs" id="ren-cat-tabs">
+        <button type="button" class="pill active" data-ren-cat="all">Tümü</button>
+        <button type="button" class="pill" data-ren-cat="vulkan">Vulkan</button>
+        <button type="button" class="pill" data-ren-cat="gl">OpenGL / Zink</button>
+      </div>
+      <div class="version-bars" id="renderer-bars-list"></div>
+      <div style="margin-top:14px;display:flex;justify-content:flex-end;">
+        <button type="button" class="btn-secondary" id="btn-close-renderer">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tam Ekran Oyun Yükleme Ekranı (Tamam butonu yok; yalnızca Arka Plana Al veya Durdur) -->
+  <div id="loader-modal" class="loader-backdrop">
+    <div class="loader-card">
+      <div class="loader-head">
+        <div class="loader-title-wrap">
+          <div class="loader-spinner" id="loader-spinner"></div>
+          <h3 class="loader-title" id="loader-title">Minecraft Başlatılıyor</h3>
+        </div>
+        <span class="loader-pct" id="loader-pct">0%</span>
+      </div>
+      <div class="loader-step" id="loader-step">Örnek dizinler ve ayarlar doğrulanıyor...</div>
+      <div class="progress-track">
+        <div class="progress-fill" id="loader-bar"></div>
+      </div>
+      <div class="loader-log" id="loader-log"></div>
+      <div class="loader-actions">
+        <span class="loader-hint" id="loader-hint">Oyun açılana kadar bekleyebilir veya arka plana alabilirsin.</span>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-stop" id="btn-loader-stop">■ Durdur</button>
+          <button type="button" class="btn-secondary" id="btn-loader-hide">Arka Plana Al</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hesap Modalı -->
+  <div id="account-modal" class="modal-backdrop">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <div>
+          <h2 style="margin:0;font-size:19px;">Hesap Seçimi</h2>
+          <div class="item-desc">Oynamak istediğin hesap türünü veya kullanıcıyı seç</div>
+        </div>
+        <button type="button" class="chip-btn" id="btn-close-account-x">✕</button>
+      </div>
+      <div class="modal-grid">
+        <button type="button" class="acc-tile" data-acc-type="offline">
+          <div class="item-title">Çevrimdışı Hesap</div>
+          <div class="item-desc">Yerel kullanıcı adıyla giriş yap</div>
+        </button>
+        <button type="button" class="acc-tile" data-acc-type="ely_by">
+          <div class="item-title">Ely.by Hesabı</div>
+          <div class="item-desc">Alternatif kimlik doğrulama</div>
+        </button>
+        <button type="button" class="acc-tile" data-acc-type="microsoft">
+          <div class="item-title">Microsoft Hesabı</div>
+          <div class="item-desc">Xbox ve resmi Minecraft hesabı</div>
+        </button>
+        <button type="button" class="acc-tile" data-acc-type="saved">
+          <div class="item-title">Kayıtlı Hesaplar</div>
+          <div class="item-desc">Mevcut hesaplar arasında geçiş yap</div>
+        </button>
+      </div>
+      <div class="search-row">
+        <input type="text" id="new-username-input" class="search-input" placeholder="Yeni kullanıcı adı (örnek: NairoPro)..." />
+        <button type="button" class="btn-primary" id="btn-save-account">Kaydet ve Seç</button>
+      </div>
+      <button type="button" class="btn-secondary" style="width:100%;" id="btn-close-account">Kapat</button>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const INITIAL_STATE = {"version": "1.21.4", "renderer": "Vulkan / Angle", "ram": 3584, "active_account": {"username": "NairoPlayer"}, "logs": ["[NairoClient] Android WebView arayüzü yüklendi."]};
+      const VERSION_CATALOG = [
+        { ver: "26.4", cat: "release", tag: "26+ Sürüm", note: "26.4 ana sürüm slotu" },
+        { ver: "26.3", cat: "release", tag: "26+ Sürüm", note: "26.3 ana sürüm slotu" },
+        { ver: "26.1", cat: "release", tag: "26+ Sürüm", note: "26.1 ana sürüm slotu" },
+        { ver: "26.0", cat: "release", tag: "26+ Sürüm", note: "26.0 ana sürüm slotu" },
+        { ver: "1.21.11+", cat: "release", tag: "1.21+", note: "1.21 ve üstü paket dalı" },
+        { ver: "1.21.4", cat: "release", tag: "1.21+", note: "Önerilen 1.21 sürümü" },
+        { ver: "1.20.6+", cat: "release", tag: "1.20+", note: "1.20 ve üstü sürüm dalı" },
+        { ver: "1.19.4+", cat: "release", tag: "1.19+", note: "1.19 ve üstü sürüm dalı" },
+        { ver: "1.18.2+", cat: "release", tag: "1.18+", note: "1.18 ve üstü sürüm dalı" },
+        { ver: "1.17.1+", cat: "release", tag: "1.17+", note: "1.17 ve üstü sürüm dalı" },
+        { ver: "1.16.5+", cat: "release", tag: "1.16+", note: "1.16 ve üstü sürüm dalı" },
+        { ver: "1.15.2+", cat: "release", tag: "1.15+", note: "1.15 ve üstü sürüm dalı" },
+        { ver: "1.14.4+", cat: "release", tag: "1.14+", note: "1.14 ve üstü sürüm dalı" },
+        { ver: "1.13.2+", cat: "release", tag: "1.13+", note: "1.13 ve üstü sürüm dalı" },
+        { ver: "26w01a", cat: "snapshot", tag: "Snapshot", note: "26 serisi geliştirme snapshot" },
+        { ver: "24w14potato", cat: "snapshot", tag: "Snapshot", note: "Deneysel snapshot dalı" },
+        { ver: "23w51b", cat: "snapshot", tag: "Snapshot", note: "Klasik snapshot yapısı" },
+        { ver: "b1.7.3", cat: "beta", tag: "Beta", note: "Klasik Beta 1.7.3" },
+        { ver: "b1.8.1", cat: "beta", tag: "Beta", note: "Macera güncellemesi betası" },
+        { ver: "b1.3_01", cat: "beta", tag: "Beta", note: "Eski Beta dalı" },
+        { ver: "a1.2.6", cat: "alpha", tag: "Alfa", note: "Sunucu destekli son Alfa" },
+        { ver: "a1.1.2_01", cat: "alpha", tag: "Alfa", note: "Klasik Alfa sürümü" },
+        { ver: "a1.0.17_04", cat: "alpha", tag: "Alfa", note: "Erken Alfa sürümü" },
+        { ver: "24w14potato (1 Nisan)", cat: "april", tag: "1 Nisan", note: "1 Nisan patates özel sürümü" },
+        { ver: "22w13oneblockatatime (1 Nisan)", cat: "april", tag: "1 Nisan", note: "1 Nisan tek blok özel sürümü" },
+        { ver: "20w14infinite (1 Nisan)", cat: "april", tag: "1 Nisan", note: "1 Nisan sonsuz boyut özel sürümü" },
+        { ver: "3D Shareware v1.34 (1 Nisan)", cat: "april", tag: "1 Nisan", note: "1 Nisan retro özel sürümü" }
+      ];
+
+      const RENDERER_CATALOG = [
+        { name: "Vulkan / Angle", cat: "vulkan", tag: "Vulkan", note: "Düşük gecikmeli ANGLE Vulkan işleyici" },
+        { name: "Vulkan / Compatibility", cat: "vulkan", tag: "Vulkan", note: "Geniş uyumluluklu Vulkan işleyici" },
+        { name: "OpenGL ES / GL4ES", cat: "gl", tag: "OpenGL", note: "Klasik GL4ES çeviri katmanı" },
+        { name: "LTW / Zink", cat: "gl", tag: "Zink", note: "Vulkan tabanlı OpenGL Zink sürücüsü" }
+      ];
+
+      let state = {
+        version: INITIAL_STATE.version || "1.21.4",
+        renderer: INITIAL_STATE.renderer || "Vulkan / Angle",
+        ram: Number(INITIAL_STATE.ram || 3584),
+        username: (INITIAL_STATE.active_account && INITIAL_STATE.active_account.username) || "NairoPlayer",
+        logs: Array.isArray(INITIAL_STATE.logs) ? INITIAL_STATE.logs.slice() : ["[NairoClient] Hazır."],
+        launching: false
+      };
+
+      let activeVerCat = "all";
+      let activeRenCat = "all";
+
+      let worlds = [
+        { id: "w1", name: "Nairo Survival", mode: "Hayatta Kalma", version: "1.21.4", lastPlayed: "Bugün" },
+        { id: "w2", name: "PvP Arena Test", mode: "Yaratıcı", version: "26.4", lastPlayed: "Dün" },
+        { id: "w3", name: "Gölgelendirici Vitrini", mode: "Hayatta Kalma", version: "1.20.6+", lastPlayed: "3 gün önce" }
+      ];
+
+      let installedItems = [
+        { id: "sodium", title: "Sodium", type: "mod", desc: "Yüksek FPS ve gelişmiş render motoru", enabled: true, icon: "" },
+        { id: "lithium", title: "Lithium", type: "mod", desc: "Oyun mantığı ve tik optimizasyonu", enabled: true, icon: "" },
+        { id: "iris", title: "Iris Shaders", type: "mod", desc: "Gölgelendirici destekleyici mod", enabled: true, icon: "" },
+        { id: "fabulously-optimized", title: "Fabulously Optimized", type: "modpack", desc: "Performans odaklı modpaketi", enabled: false, icon: "" },
+        { id: "fresh-animations", title: "Fresh Animations", type: "resourcepack", desc: "Canlı varlık animasyonları", enabled: true, icon: "" },
+        { id: "complementary-reimagined", title: "Complementary Reimagined", type: "shader", desc: "Dengeli ışık ve su yansımaları", enabled: false, icon: "" },
+        { id: "bsl-shaders", title: "BSL Shaders", type: "shader", desc: "Yumuşak gölgeler ve atmosferik ışık", enabled: false, icon: "" }
+      ];
+
+      let skins = [
+        { id: "sk1", name: "Nairo Kırmızı Skin", arm: "Klasik (4px)", active: true },
+        { id: "sk2", name: "Gölge Gezgini", arm: "İnce (3px)", active: false }
+      ];
+
+      let installedFilterType = "all";
+      let sortAsc = true;
+      let loaderTimer = null;
+
+      function escapeAttr(val) {
+        return String(val || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+      }
+
+      function renderThumb(iconUrl, titleText) {
+        const initial = escapeAttr((titleText || "N").trim().charAt(0).toUpperCase() || "N");
+        if (iconUrl) {
+          const safeUrl = escapeAttr(iconUrl);
+          return `<img class="item-thumb" src="${safeUrl}" alt="${escapeAttr(titleText)}" loading="lazy" onerror="this.outerHTML='<div class=\'item-thumb-fallback\'>${initial}</div>'" />`;
+        }
+        return `<div class="item-thumb-fallback">${initial}</div>`;
+      }
+
+      function setStatus(msg) {
+        const el = document.getElementById("status-note");
+        if (el) el.textContent = msg;
+        state.logs.push("[Arayüz] " + msg);
+        renderLogs();
+        renderLoaderLog();
+      }
+
+      function renderLogs() {
+        const box = document.getElementById("console-log");
+        if (box) {
+          box.textContent = state.logs.slice(-20).join("\n");
+          box.scrollTop = box.scrollHeight;
+        }
+      }
+
+      function renderLoaderLog() {
+        const box = document.getElementById("loader-log");
+        if (box) {
+          box.textContent = state.logs.slice(-14).join("\n");
+          box.scrollTop = box.scrollHeight;
+        }
+      }
+
+      function syncPlaySummary() {
+        const playMeta = document.getElementById("play-meta");
+        if (playMeta) playMeta.textContent = "Minecraft " + state.version + " • " + state.renderer;
+
+        const launchBtn = document.getElementById("btn-launch");
+        const stopBtn = document.getElementById("btn-stop");
+        if (launchBtn) {
+          launchBtn.textContent = state.launching ? "Başlatılıyor" : "▶ Başlat";
+          launchBtn.disabled = state.launching;
+        }
+        if (stopBtn) {
+          stopBtn.style.display = state.launching ? "inline-flex" : "none";
+        }
+
+        const openVerBtn = document.getElementById("btn-open-versions");
+        if (openVerBtn) openVerBtn.textContent = "◈ Sürüm Seç (" + state.version + ") ▾";
+
+        const openRenBtn = document.getElementById("btn-open-renderers");
+        if (openRenBtn) openRenBtn.textContent = "✳ Renderer Seç (" + state.renderer + ") ▾";
+
+        const topVerBtn = document.getElementById("btn-top-version");
+        if (topVerBtn) topVerBtn.textContent = "◈ Sürüm: " + state.version;
+
+        const topSummary = document.getElementById("top-summary");
+        if (topSummary) topSummary.textContent = "Sürüm: " + state.version + " • İşleyici: " + state.renderer + " • RAM: " + state.ram + " MB";
+
+        const topUser = document.getElementById("top-username");
+        if (topUser) topUser.textContent = state.username;
+
+        const statVer = document.getElementById("stat-ver");
+        if (statVer) statVer.textContent = state.version;
+
+        const statRen = document.getElementById("stat-ren");
+        if (statRen) statRen.textContent = state.renderer;
+
+        const statRam = document.getElementById("stat-ram");
+        if (statRam) statRam.textContent = state.ram + " MB";
+
+        const statStatus = document.getElementById("stat-status");
+        if (statStatus) {
+          statStatus.textContent = state.launching ? "BAŞLATILIYOR" : "HAZIR";
+          statStatus.style.color = state.launching ? "#fca5a5" : "#34d399";
+        }
+
+        const setRen = document.getElementById("set-renderer");
+        if (setRen) setRen.textContent = state.renderer;
+
+        const setRam = document.getElementById("set-ram");
+        if (setRam) setRam.textContent = String(state.ram);
+      }
+
+      function renderVersionBars() {
+        const listEl = document.getElementById("version-bars-list");
+        if (!listEl) return;
+        const rows = VERSION_CATALOG.filter(v => activeVerCat === "all" || v.cat === activeVerCat);
+        listEl.innerHTML = rows.map((item, idx) => {
+          const isSel = item.ver === state.version;
+          const delayMs = Math.min(idx * 25, 300);
+          return `
+            <button type="button" class="ver-bar ${isSel ? "selected" : ""}" data-ver-pick="${escapeAttr(item.ver)}" style="animation-delay:${delayMs}ms;">
+              <div class="ver-bar-main">
+                <div class="ver-bar-title">${escapeAttr(item.ver)}</div>
+                <div class="ver-bar-sub">${escapeAttr(item.note)}</div>
+              </div>
+              <span class="ver-bar-pill">${isSel ? "SEÇİLİ • " + escapeAttr(item.tag) : escapeAttr(item.tag)}</span>
+            </button>
+          `;
+        }).join("");
+      }
+
+      function renderRendererBars() {
+        const listEl = document.getElementById("renderer-bars-list");
+        if (!listEl) return;
+        const rows = RENDERER_CATALOG.filter(r => activeRenCat === "all" || r.cat === activeRenCat);
+        listEl.innerHTML = rows.map((item, idx) => {
+          const isSel = item.name === state.renderer;
+          const delayMs = Math.min(idx * 35, 240);
+          return `
+            <button type="button" class="ver-bar ${isSel ? "selected" : ""}" data-ren-pick="${escapeAttr(item.name)}" style="animation-delay:${delayMs}ms;">
+              <div class="ver-bar-main">
+                <div class="ver-bar-title">${escapeAttr(item.name)}</div>
+                <div class="ver-bar-sub">${escapeAttr(item.note)}</div>
+              </div>
+              <span class="ver-bar-pill">${isSel ? "SEÇİLİ • " + escapeAttr(item.tag) : escapeAttr(item.tag)}</span>
+            </button>
+          `;
+        }).join("");
+      }
+
+      function openVersionModal() {
+        renderVersionBars();
+        const m = document.getElementById("version-modal");
+        if (m) m.classList.add("open");
+      }
+
+      function closeVersionModal() {
+        const m = document.getElementById("version-modal");
+        if (m) m.classList.remove("open");
+      }
+
+      function openRendererModal() {
+        renderRendererBars();
+        const m = document.getElementById("renderer-modal");
+        if (m) m.classList.add("open");
+      }
+
+      function closeRendererModal() {
+        const m = document.getElementById("renderer-modal");
+        if (m) m.classList.remove("open");
+      }
+
+      function switchView(viewName) {
+        document.querySelectorAll(".nav-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.view === viewName);
+        });
+        document.querySelectorAll(".view").forEach(sec => {
+          sec.classList.toggle("active", sec.id === "view-" + viewName);
+        });
+      }
+
+      function openAccountModal() {
+        const m = document.getElementById("account-modal");
+        if (m) m.classList.add("open");
+      }
+
+      function closeAccountModal() {
+        const m = document.getElementById("account-modal");
+        if (m) m.classList.remove("open");
+      }
+
+      function openLoaderModal() {
+        const m = document.getElementById("loader-modal");
+        if (m) m.classList.add("open");
+      }
+
+      function closeLoaderModal() {
+        const m = document.getElementById("loader-modal");
+        if (m) m.classList.remove("open");
+      }
+
+      function updateLoaderProgress(pct, stepText) {
+        const bar = document.getElementById("loader-bar");
+        const pctEl = document.getElementById("loader-pct");
+        const stepEl = document.getElementById("loader-step");
+        if (bar) bar.style.width = pct + "%";
+        if (pctEl) pctEl.textContent = pct + "%";
+        if (stepEl && stepText) stepEl.textContent = stepText;
+      }
+
+      function stopLaunch() {
+        if (loaderTimer) {
+          clearInterval(loaderTimer);
+          loaderTimer = null;
+        }
+        state.launching = false;
+        syncPlaySummary();
+        const spinnerEl = document.getElementById("loader-spinner");
+        const hintEl = document.getElementById("loader-hint");
+        if (spinnerEl) {
+          spinnerEl.classList.remove("done");
+          spinnerEl.classList.add("warn");
+        }
+        if (hintEl) hintEl.textContent = "Başlatma işlemi durduruldu.";
+        setStatus("Başlatma durduruldu (" + state.version + ").");
+
+        fetch("/api/stop", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ version: state.version })
+        }).catch(() => {});
+      }
+
+      function triggerLaunch() {
+        if (state.launching) {
+          openLoaderModal();
+          return;
+        }
+        syncPlaySummary();
+        state.launching = true;
+        syncPlaySummary();
+        openLoaderModal();
+
+        const titleEl = document.getElementById("loader-title");
+        const spinnerEl = document.getElementById("loader-spinner");
+        const hintEl = document.getElementById("loader-hint");
+        if (titleEl) titleEl.textContent = "Minecraft " + state.version + " Başlatılıyor";
+        if (spinnerEl) {
+          spinnerEl.classList.remove("done");
+          spinnerEl.classList.remove("warn");
+        }
+        if (hintEl) hintEl.textContent = "Oyun süreci başlatılıyor; bekleyebilir, durdurabilir veya arka plana alabilirsin.";
+
+        if (loaderTimer) clearInterval(loaderTimer);
+
+        const stages = [
+          [20, "Oyuncu hesabı (" + state.username + ") ve sürüm (" + state.version + ") hazırlanıyor..."],
+          [50, "İşleyici (" + state.renderer + ") ve " + state.ram + " MB RAM uygulanıyor..."],
+          [80, "Java ve oyun jar dosyası kontrol ediliyor..."],
+          [100, "Başlatma komutu sunucuya iletildi."]
+        ];
+
+        let idx = 0;
+        let serverDone = false;
+        let serverReplyText = "";
+        updateLoaderProgress(stages[0][0], stages[0][1]);
+        setStatus("Başlatılıyor: Minecraft " + state.version + " (" + state.renderer + ")");
+
+        fetch("/api/launch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            version: state.version,
+            renderer: state.renderer,
+            ram: state.ram,
+            username: state.username
+          })
+        })
+          .then(async r => {
+            const txt = await r.text();
+            serverDone = true;
+            serverReplyText = txt;
+            if (!r.ok) {
+              setStatus("Uyarı (" + r.status + "): " + (txt || "Java veya sürüm jar eksik"));
+              if (spinnerEl) spinnerEl.classList.add("warn");
+            } else {
+              setStatus("Sunucu: " + (txt || "Başlatıldı"));
+            }
+          })
+          .catch(err => {
+            serverDone = true;
+            serverReplyText = String(err.message || err);
+            setStatus("Sunucu hatası: " + serverReplyText);
+            if (spinnerEl) spinnerEl.classList.add("warn");
+          });
+
+        loaderTimer = setInterval(() => {
+          if (!state.launching) {
+            clearInterval(loaderTimer);
+            loaderTimer = null;
+            return;
+          }
+          if (idx < stages.length - 1) {
+            idx += 1;
+            updateLoaderProgress(stages[idx][0], stages[idx][1]);
+            setStatus(stages[idx][1]);
+          } else if (serverDone) {
+            updateLoaderProgress(100, stages[stages.length - 1][1]);
+            if (spinnerEl && !spinnerEl.classList.contains("warn")) spinnerEl.classList.add("done");
+            if (hintEl) {
+              hintEl.textContent = serverReplyText
+                ? ("Yanıt: " + serverReplyText)
+                : "Ekranı arka plana alabilir veya diğer sekmelere geçebilirsin.";
+            }
+            clearInterval(loaderTimer);
+            loaderTimer = null;
+            state.launching = false;
+            syncPlaySummary();
+          }
+        }, 450);
+      }
+
+      function renderWorlds() {
+        const el = document.getElementById("worlds-list");
+        if (!el) return;
+        el.innerHTML = worlds.map(w => `
+          <div class="list-item">
+            <div class="item-left">
+              ${renderThumb("", w.name)}
+              <div>
+                <div class="item-title">${w.name} <span class="badge">${w.version}</span> <span class="badge">${w.mode}</span></div>
+                <div class="item-desc">Son oynama: ${w.lastPlayed}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn-primary" data-world-play="${w.id}">Dünyayı Başlat</button>
+              <button type="button" class="btn-secondary" data-world-del="${w.id}">Sil</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      function addInstalledItem(title, type, desc, iconUrl) {
+        const id = (type + "-" + title).toLowerCase().replace(/[^a-z0-9]+/g, "-");
+        if (!installedItems.some(x => x.id === id)) {
+          installedItems.push({
+            id,
+            title,
+            type,
+            desc: desc || "Modrinth üzerinden eklendi",
+            enabled: true,
+            icon: iconUrl || ""
+          });
+          renderInstalled();
+        }
+        setStatus('"' + title + '" kurulu içerik listesine eklendi.');
+      }
+
+      async function searchModrinth(projectType, inputId, listId, countId) {
+        const inputEl = document.getElementById(inputId);
+        const listEl = document.getElementById(listId);
+        const countEl = document.getElementById(countId);
+        if (!listEl) return;
+
+        const query = inputEl ? inputEl.value.trim() : "";
+        listEl.innerHTML = '<div class="list-item"><div class="item-desc">Modrinth katalogu ve görseller yükleniyor...</div></div>';
+
+        const facets = encodeURIComponent(JSON.stringify([["project_type:" + projectType]]));
+        const url = "https://api.modrinth.com/v2/search?limit=10&facets=" + facets + (query ? "&query=" + encodeURIComponent(query) : "");
+
+        try {
+          const resp = await fetch(url);
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          const data = await resp.json();
+          const hits = Array.isArray(data.hits) ? data.hits : [];
+          if (countEl) countEl.textContent = hits.length + " Modrinth sonucu listelendi";
+
+          if (!hits.length) {
+            listEl.innerHTML = '<div class="list-item"><div class="item-desc">Aramaya uygun sonuç bulunamadı.</div></div>';
+            return;
+          }
+
+          listEl.innerHTML = hits.map((hit, idx) => {
+            const title = String(hit.title || "İsimsiz Öge").replace(/</g, "&lt;");
+            const desc = String(hit.description || "Açıklama yok").replace(/</g, "&lt;");
+            const iconUrl = String(hit.icon_url || "");
+            const dl = Number(hit.downloads || 0).toLocaleString("tr-TR");
+            return `
+              <div class="list-item">
+                <div class="item-left">
+                  ${renderThumb(iconUrl, title)}
+                  <div>
+                    <div class="item-title">${title} <span class="badge">Modrinth</span></div>
+                    <div class="item-desc">${desc} • ${dl} indirme</div>
+                  </div>
+                </div>
+                <button type="button" class="btn-primary" data-mr-idx="${idx}" data-mr-type="${projectType}" data-mr-title="${escapeAttr(title)}" data-mr-desc="${escapeAttr(desc)}" data-mr-icon="${escapeAttr(iconUrl)}">Ekle</button>
+              </div>
+            `;
+          }).join("");
+        } catch (err) {
+          if (countEl) countEl.textContent = "Modrinth bağlantısı kurulamadı";
+          listEl.innerHTML = '<div class="list-item"><div class="item-desc">Modrinth API erişimi başarısız oldu: ' + String(err.message || err) + '</div></div>';
+        }
+      }
+
+      function renderInstalled() {
+        const listEl = document.getElementById("installed-list");
+        if (!listEl) return;
+        const filterText = (document.getElementById("installed-filter")?.value || "").trim().toLowerCase();
+
+        const filtered = installedItems
+          .filter(item => {
+            const typeOk = installedFilterType === "all" || item.type === installedFilterType;
+            const textOk = !filterText || item.title.toLowerCase().includes(filterText) || item.desc.toLowerCase().includes(filterText);
+            return typeOk && textOk;
+          })
+          .sort((a, b) => sortAsc ? a.title.localeCompare(b.title, "tr") : b.title.localeCompare(a.title, "tr"));
+
+        if (!filtered.length) {
+          listEl.innerHTML = '<div class="list-item"><div class="item-desc">Bu filtrede kurulu öge yok.</div></div>';
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(item => `
+          <div class="list-item">
+            <div class="item-left">
+              ${renderThumb(item.icon, item.title)}
+              <div>
+                <div class="item-title">${item.title} <span class="badge">${item.type}</span> <span class="badge">${item.enabled ? "AKTİF" : "KAPALI"}</span></div>
+                <div class="item-desc">${item.desc}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn-secondary" data-inst-toggle="${item.id}">${item.enabled ? "Kapat" : "Aktif Et"}</button>
+              <button type="button" class="btn-secondary" data-inst-del="${item.id}">Sil</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      function renderSkins() {
+        const el = document.getElementById("skins-list");
+        if (!el) return;
+        el.innerHTML = skins.map(s => `
+          <div class="grid-card" data-skin-id="${s.id}">
+            <div class="item-title">${s.name} ${s.active ? '<span class="badge">AKTİF</span>' : ''}</div>
+            <div class="item-desc">Kol modeli: ${s.arm} • Seçmek için tıkla</div>
+          </div>
+        `).join("");
+      }
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchView(btn.dataset.view));
+      });
+
+      document.getElementById("btn-open-versions")?.addEventListener("click", openVersionModal);
+      document.getElementById("btn-top-version")?.addEventListener("click", openVersionModal);
+      document.getElementById("btn-close-version")?.addEventListener("click", closeVersionModal);
+      document.getElementById("btn-close-version-x")?.addEventListener("click", closeVersionModal);
+
+      document.getElementById("btn-open-renderers")?.addEventListener("click", openRendererModal);
+      document.getElementById("btn-close-renderer")?.addEventListener("click", closeRendererModal);
+      document.getElementById("btn-close-renderer-x")?.addEventListener("click", closeRendererModal);
+
+      document.querySelectorAll("#ver-cat-tabs .pill").forEach(tab => {
+        tab.addEventListener("click", () => {
+          activeVerCat = tab.dataset.verCat || "all";
+          document.querySelectorAll("#ver-cat-tabs .pill").forEach(t => t.classList.remove("active"));
+          tab.classList.add("active");
+          renderVersionBars();
+        });
+      });
+
+      document.querySelectorAll("#ren-cat-tabs .pill").forEach(tab => {
+        tab.addEventListener("click", () => {
+          activeRenCat = tab.dataset.renCat || "all";
+          document.querySelectorAll("#ren-cat-tabs .pill").forEach(t => t.classList.remove("active"));
+          tab.classList.add("active");
+          renderRendererBars();
+        });
+      });
+
+      document.getElementById("version-modal")?.addEventListener("click", e => {
+        if (e.target.id === "version-modal") {
+          closeVersionModal();
+          return;
+        }
+        const bar = e.target.closest("[data-ver-pick]");
+        if (bar) {
+          const chosen = bar.dataset.verPick;
+          bar.classList.add("picking");
+          state.version = chosen;
+          syncPlaySummary();
+          renderVersionBars();
+          setStatus("Sürüm seçildi: " + chosen);
+          setTimeout(() => closeVersionModal(), 340);
+        }
+      });
+
+      document.getElementById("renderer-modal")?.addEventListener("click", e => {
+        if (e.target.id === "renderer-modal") {
+          closeRendererModal();
+          return;
+        }
+        const bar = e.target.closest("[data-ren-pick]");
+        if (bar) {
+          const chosen = bar.dataset.renPick;
+          bar.classList.add("picking");
+          state.renderer = chosen;
+          syncPlaySummary();
+          renderRendererBars();
+          setStatus("Renderer seçildi: " + chosen);
+          setTimeout(() => closeRendererModal(), 340);
+        }
+      });
+
+      document.getElementById("btn-launch")?.addEventListener("click", triggerLaunch);
+      document.getElementById("btn-stop")?.addEventListener("click", stopLaunch);
+      document.getElementById("btn-loader-stop")?.addEventListener("click", stopLaunch);
+      document.getElementById("btn-loader-hide")?.addEventListener("click", closeLoaderModal);
+
+      document.getElementById("btn-top-settings")?.addEventListener("click", () => switchView("settings"));
+      document.getElementById("btn-top-account")?.addEventListener("click", openAccountModal);
+      document.getElementById("card-account-settings")?.addEventListener("click", openAccountModal);
+      document.getElementById("btn-close-account")?.addEventListener("click", closeAccountModal);
+      document.getElementById("btn-close-account-x")?.addEventListener("click", closeAccountModal);
+
+      document.getElementById("account-modal")?.addEventListener("click", e => {
+        if (e.target.id === "account-modal") closeAccountModal();
+      });
+
+      document.querySelectorAll(".acc-tile").forEach(tile => {
+        tile.addEventListener("click", () => {
+          const t = tile.dataset.accType || "offline";
+          setStatus("Hesap türü seçildi: " + t);
+        });
+      });
+
+      document.getElementById("btn-save-account")?.addEventListener("click", () => {
+        const val = (document.getElementById("new-username-input")?.value || "").trim();
+        if (val.length < 3) {
+          setStatus("Kullanıcı adı en az 3 karakter olmalı.");
+          return;
+        }
+        state.username = val;
+        syncPlaySummary();
+        closeAccountModal();
+        setStatus("Aktif oyuncu güncellendi: " + state.username);
+      });
+
+      document.getElementById("btn-new-world")?.addEventListener("click", () => {
+        const idx = worlds.length + 1;
+        worlds.unshift({
+          id: "w_" + Date.now(),
+          name: "Yeni Nairo Dünyası #" + idx,
+          mode: "Hayatta Kalma",
+          version: state.version,
+          lastPlayed: "Şimdi"
+        });
+        renderWorlds();
+        setStatus("Yeni dünya eklendi.");
+      });
+
+      document.getElementById("btn-world-refresh")?.addEventListener("click", () => {
+        renderWorlds();
+        setStatus("Dünya listesi yenilendi.");
+      });
+
+      document.getElementById("worlds-list")?.addEventListener("click", e => {
+        const playBtn = e.target.closest("[data-world-play]");
+        const delBtn = e.target.closest("[data-world-del]");
+        if (playBtn) {
+          const w = worlds.find(x => x.id === playBtn.dataset.worldPlay);
+          if (w) {
+            state.version = w.version;
+            syncPlaySummary();
+            switchView("play");
+            triggerLaunch();
+          }
+        } else if (delBtn) {
+          worlds = worlds.filter(x => x.id !== delBtn.dataset.worldDel);
+          renderWorlds();
+          setStatus("Dünya silindi.");
+        }
+      });
+
+      document.getElementById("btn-mp-search")?.addEventListener("click", () => searchModrinth("modpack", "mp-search-input", "mp-list", "mp-count"));
+      document.getElementById("btn-mod-search")?.addEventListener("click", () => searchModrinth("mod", "mod-search-input", "mods-list", "mods-count"));
+      document.getElementById("btn-rp-search")?.addEventListener("click", () => searchModrinth("resourcepack", "rp-search-input", "rp-list", "rp-count"));
+      document.getElementById("btn-sh-search")?.addEventListener("click", () => searchModrinth("shader", "sh-search-input", "sh-list", "sh-count"));
+      document.getElementById("btn-sh-modrinth")?.addEventListener("click", () => searchModrinth("shader", "sh-search-input", "sh-list", "sh-count"));
+
+      document.getElementById("btn-mp-import")?.addEventListener("click", () => setStatus("Modpaket içe aktarma modülü hazır."));
+      document.getElementById("btn-mod-folder")?.addEventListener("click", () => setStatus("Mod klasörü: ~/nairo-client/game_instances/" + state.version + "/mods"));
+      document.getElementById("btn-mod-import")?.addEventListener("click", () => setStatus("Yerel .jar mod içe aktarma hazır."));
+      document.getElementById("btn-rp-folder")?.addEventListener("click", () => setStatus("Kaynak paketi klasörü: ~/nairo-client/game_instances/" + state.version + "/resourcepacks"));
+      document.getElementById("btn-rp-import")?.addEventListener("click", () => setStatus("Yerel kaynak paketi (.zip) içe aktarma hazır."));
+      document.getElementById("btn-sh-folder")?.addEventListener("click", () => setStatus("Gölgelendirici klasörü: ~/nairo-client/game_instances/" + state.version + "/shaderpacks"));
+
+      document.body.addEventListener("click", e => {
+        const addBtn = e.target.closest("[data-mr-title]");
+        if (addBtn) {
+          addInstalledItem(addBtn.dataset.mrTitle, addBtn.dataset.mrType, addBtn.dataset.mrDesc, addBtn.dataset.mrIcon);
+        }
+      });
+
+      document.getElementById("installed-filter")?.addEventListener("input", renderInstalled);
+      document.getElementById("btn-sort-installed")?.addEventListener("click", function() {
+        sortAsc = !sortAsc;
+        this.textContent = sortAsc ? "Sırala: A-Z" : "Sırala: Z-A";
+        renderInstalled();
+      });
+
+      document.querySelectorAll("#installed-filter-strip .pill").forEach(pill => {
+        pill.addEventListener("click", () => {
+          installedFilterType = pill.dataset.type || "all";
+          document.querySelectorAll("#installed-filter-strip .pill").forEach(p => p.classList.remove("active"));
+          pill.classList.add("active");
+          renderInstalled();
+        });
+      });
+
+      document.getElementById("installed-list")?.addEventListener("click", e => {
+        const tog = e.target.closest("[data-inst-toggle]");
+        const del = e.target.closest("[data-inst-del]");
+        if (tog) {
+          const item = installedItems.find(x => x.id === tog.dataset.instToggle);
+          if (item) {
+            item.enabled = !item.enabled;
+            renderInstalled();
+            setStatus(item.title + (item.enabled ? " aktif edildi." : " kapatıldı."));
+          }
+        } else if (del) {
+          installedItems = installedItems.filter(x => x.id !== del.dataset.instDel);
+          renderInstalled();
+          setStatus("Öge kurulu listeden kaldırıldı.");
+        }
+      });
+
+      document.getElementById("card-ram-cycle")?.addEventListener("click", () => {
+        const options = [2048, 3584, 4096];
+        const next = options[(options.indexOf(state.ram) + 1) % options.length];
+        state.ram = next;
+        syncPlaySummary();
+        setStatus("RAM değeri " + next + " MB olarak ayarlandı.");
+      });
+
+      document.getElementById("card-video-settings")?.addEventListener("click", () => {
+        openRendererModal();
+      });
+
+      document.getElementById("card-diagnostics")?.addEventListener("click", () => {
+        switchView("play");
+        setStatus("Tanılama logları konsola yazdırıldı.");
+      });
+
+      document.getElementById("btn-arm-classic")?.addEventListener("click", function() {
+        this.classList.add("active");
+        document.getElementById("btn-arm-slim")?.classList.remove("active");
+        skins.forEach(s => s.arm = "Klasik (4px)");
+        renderSkins();
+        setStatus("Kol modeli Klasik (4px) yapıldı.");
+      });
+
+      document.getElementById("btn-arm-slim")?.addEventListener("click", function() {
+        this.classList.add("active");
+        document.getElementById("btn-arm-classic")?.classList.remove("active");
+        skins.forEach(s => s.arm = "İnce (3px)");
+        renderSkins();
+        setStatus("Kol modeli İnce (3px) yapıldı.");
+      });
+
+      document.getElementById("skins-list")?.addEventListener("click", e => {
+        const card = e.target.closest("[data-skin-id]");
+        if (card) {
+          skins.forEach(s => s.active = (s.id === card.dataset.skinId));
+          renderSkins();
+          setStatus("Aktif skin güncellendi.");
+        }
+      });
+
+      document.getElementById("btn-footer-info")?.addEventListener("click", () => {
+        setStatus("Aktif oyuncu: " + state.username + " | Sürüm: " + state.version + " | RAM: " + state.ram + " MB");
+      });
+
+      syncPlaySummary();
+      renderWorlds();
+      renderInstalled();
+      renderSkins();
+      renderLogs();
+      searchModrinth("modpack", "mp-search-input", "mp-list", "mp-count");
+      searchModrinth("mod", "mod-search-input", "mods-list", "mods-count");
+      searchModrinth("resourcepack", "rp-search-input", "rp-list", "rp-count");
+      searchModrinth("shader", "sh-search-input", "sh-list", "sh-count");
+    })();
+  </script>
+</body>
+</html>

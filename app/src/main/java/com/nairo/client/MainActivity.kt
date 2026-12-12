@@ -1,120 +1,84 @@
 package com.nairo.client
 
-import android.Manifest
-import android.content.Context
+import android.annotation.SuppressLint
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
-import android.widget.Button
-import android.widget.CheckBox
-import android.widget.EditText
-import android.widget.TextView
-import androidx.activity.result.contract.ActivityResultContracts
+import android.webkit.ConsoleMessage
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
+import java.io.ByteArrayInputStream
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var tvStatus: TextView
-    private lateinit var tvSummaryBadge: TextView
+    private lateinit var webView: WebView
 
-    private val permissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { results ->
-        val grantedCount = results.values.count { it }
-        tvStatus.text = "İzinler hazır ($grantedCount/${results.size} verildi)."
-    }
-
+    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        val prefs = getSharedPreferences("nairo_prefs", Context.MODE_PRIVATE)
-        val etUsername = findViewById<EditText>(R.id.etUsername)
-        val etVersion = findViewById<EditText>(R.id.etVersion)
-        val etRam = findViewById<EditText>(R.id.etRam)
-        val cbFabric = findViewById<CheckBox>(R.id.cbFabric)
-        val btnSave = findViewById<Button>(R.id.btnSave)
-        val btnPlay = findViewById<Button>(R.id.btnPlay)
-        tvStatus = findViewById(R.id.tvStatus)
-        tvSummaryBadge = findViewById(R.id.tvSummaryBadge)
+        webView = findViewById(R.id.webViewLauncher)
+        val settings = webView.settings
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true
+        settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+        settings.loadWithOverviewMode = true
+        settings.useWideViewPort = true
+        settings.cacheMode = WebSettings.LOAD_DEFAULT
 
-        val savedUser = prefs.getString("username", "Blitzz_") ?: "Blitzz_"
-        val savedVer = prefs.getString("version", "1.21.11") ?: "1.21.11"
-        val savedRam = prefs.getInt("ram", 2048)
-        val savedFabric = prefs.getBoolean("fabric", true)
-
-        etUsername.setText(savedUser)
-        etVersion.setText(savedVer)
-        etRam.setText(savedRam.toString())
-        cbFabric.isChecked = savedFabric
-        updateBadge(savedUser, savedVer, savedRam, savedFabric)
-
-        requestInitialPermissions()
-
-        btnSave.setOnClickListener {
-            val user = etUsername.text.toString().trim().ifEmpty { "Blitzz_" }
-            val ver = etVersion.text.toString().trim().ifEmpty { "1.21.11" }
-            val ram = etRam.text.toString().trim().toIntOrNull() ?: 2048
-            val fabric = cbFabric.isChecked
-
-            prefs.edit()
-                .putString("username", user)
-                .putString("version", ver)
-                .putInt("ram", ram)
-                .putBoolean("fabric", fabric)
-                .apply()
-
-            updateBadge(user, ver, ram, fabric)
-            tvStatus.text = "Profil kaydedildi: $user ($ver • ${ram} MB)"
-        }
-
-        btnPlay.setOnClickListener {
-            val user = etUsername.text.toString().trim().ifEmpty { "Blitzz_" }
-            val ver = etVersion.text.toString().trim().ifEmpty { "1.21.11" }
-            val ram = etRam.text.toString().trim().toIntOrNull() ?: 2048
-            val fabric = cbFabric.isChecked
-
-            prefs.edit()
-                .putString("username", user)
-                .putString("version", ver)
-                .putInt("ram", ram)
-                .putBoolean("fabric", fabric)
-                .apply()
-
-            val intent = Intent(this, GameLaunchActivity::class.java).apply {
-                putExtra("username", user)
-                putExtra("version", ver)
-                putExtra("ram", ram)
-                putExtra("fabric", fabric)
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
+                return true
             }
-            startActivity(intent)
         }
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(
+                view: WebView?,
+                request: WebResourceRequest?
+            ): WebResourceResponse? {
+                val url = request?.url?.toString() ?: ""
+                if (url.contains("/api/launch")) {
+                    runOnUiThread {
+                        val intent = Intent(this@MainActivity, GameLaunchActivity::class.java).apply {
+                            putExtra("source", "launcher_menu_ui")
+                        }
+                        startActivity(intent)
+                    }
+                    val body = """{"status":"ok","message":"GameLaunchActivity başlatıldı"}"""
+                    return WebResourceResponse(
+                        "application/json",
+                        "UTF-8",
+                        ByteArrayInputStream(body.toByteArray(Charsets.UTF_8))
+                    )
+                }
+                if (url.contains("/api/stop")) {
+                    val body = """{"status":"ok","message":"Durduruldu"}"""
+                    return WebResourceResponse(
+                        "application/json",
+                        "UTF-8",
+                        ByteArrayInputStream(body.toByteArray(Charsets.UTF_8))
+                    )
+                }
+                return super.shouldInterceptRequest(view, request)
+            }
+        }
+
+        webView.loadUrl("file:///android_asset/launcher_ui.html")
     }
 
-    private fun updateBadge(user: String, ver: String, ram: Int, fabric: Boolean) {
-        val mode = if (fabric) "FABRIC" else "VANILLA"
-        tvSummaryBadge.text = "$user  •  $ver  •  ${ram} MB  •  $mode"
-    }
-
-    private fun requestInitialPermissions() {
-        val needed = mutableListOf<String>()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            needed += Manifest.permission.READ_MEDIA_IMAGES
-            needed += Manifest.permission.READ_MEDIA_VIDEO
-            needed += Manifest.permission.READ_MEDIA_AUDIO
-            needed += Manifest.permission.POST_NOTIFICATIONS
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (::webView.isInitialized && webView.canGoBack()) {
+            webView.goBack()
         } else {
-            needed += Manifest.permission.READ_EXTERNAL_STORAGE
-            needed += Manifest.permission.WRITE_EXTERNAL_STORAGE
-        }
-
-        val missing = needed.filter {
-            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
-        }
-        if (missing.isNotEmpty()) {
-            permissionLauncher.launch(missing.toTypedArray())
+            @Suppress("DEPRECATION")
+            super.onBackPressed()
         }
     }
 }
