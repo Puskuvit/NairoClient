@@ -10,13 +10,16 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import java.io.File
+import kotlin.math.abs
 
 class GameLaunchActivity : AppCompatActivity() {
 
     private var customizeMode = false
     private var mouseMode = false
-    private var lastEventText = "Hazır"
-    private var jvmOutputText = ""
+    private var gameStarted = false
+    private var lastEventText = "Hazır — BAŞLAT ile oyunu aç"
+    private var posX = 40f
+    private var posY = 40f
 
     private var version = "1.21.4"
     private var renderer = "Vulkan / Angle"
@@ -25,6 +28,7 @@ class GameLaunchActivity : AppCompatActivity() {
 
     private lateinit var rootLayout: FrameLayout
     private lateinit var cursorView: View
+    private lateinit var playerMarker: View
     private lateinit var tvEngineInfo: TextView
 
     private val customizableButtons = mutableListOf<Button>()
@@ -41,12 +45,12 @@ class GameLaunchActivity : AppCompatActivity() {
 
         rootLayout = findViewById(R.id.pojavRoot)
         cursorView = findViewById(R.id.virtualCursor)
+        playerMarker = findViewById(R.id.playerMarker)
         tvEngineInfo = findViewById(R.id.tvEngineInfo)
 
         val btnCogwheel = findViewById<Button>(R.id.btnCogwheel)
         val btnMouseMode = findViewById<Button>(R.id.btnMouseMode)
         val btnLaunchMc = findViewById<Button>(R.id.btnLaunchMc)
-        val btnPrepareEnv = findViewById<Button>(R.id.btnPrepareEnv)
 
         val keyMappings = mapOf(
             R.id.btnDebug to "F3 (DEBUG)",
@@ -58,10 +62,11 @@ class GameLaunchActivity : AppCompatActivity() {
             R.id.btnSec to "SAĞ TIK (SEC)",
             R.id.btnUp to "W (İLERİ)",
             R.id.btnLeft to "A (SOL)",
-            R.id.btnCenter to "SPACE (ZIPLA)",
+            R.id.btnSpace to "SPACE (ZIPLA)",
             R.id.btnRight to "D (SAĞ)",
+            R.id.btnShift to "SHIFT (EĞİL)",
             R.id.btnInv to "E (INV)",
-            R.id.btnRightPad to "SHIFT / AKSİYON"
+            R.id.btnRightPad to "AKSİYON"
         )
 
         keyMappings.forEach { (id, label) ->
@@ -81,12 +86,8 @@ class GameLaunchActivity : AppCompatActivity() {
             refreshInfo()
         }
 
-        btnPrepareEnv.setOnClickListener {
-            prepareMinecraftDirs()
-        }
-
         btnLaunchMc.setOnClickListener {
-            tryStartMinecraft()
+            startGameSession()
         }
 
         rootLayout.setOnTouchListener { _, event ->
@@ -94,8 +95,8 @@ class GameLaunchActivity : AppCompatActivity() {
                 cursorView.translationX = event.x - (cursorView.width / 2f)
                 cursorView.translationY = event.y - (cursorView.height / 2f)
                 when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> lastEventText = "Mouse Sol Tık @ (${event.x.toInt()}, ${event.y.toInt()})"
-                    MotionEvent.ACTION_MOVE -> lastEventText = "Mouse Hareket @ (${event.x.toInt()}, ${event.y.toInt()})"
+                    MotionEvent.ACTION_DOWN -> lastEventText = "Mouse Tık @ (${event.x.toInt()}, ${event.y.toInt()})"
+                    MotionEvent.ACTION_MOVE -> lastEventText = "Mouse @ (${event.x.toInt()}, ${event.y.toInt()})"
                 }
                 refreshInfo()
             }
@@ -105,22 +106,17 @@ class GameLaunchActivity : AppCompatActivity() {
         refreshInfo()
     }
 
-    private fun prepareMinecraftDirs() {
+    private fun startGameSession() {
         val extDir = getExternalFilesDir(null) ?: filesDir
         val mcDir = File(extDir, "minecraft")
         val verDir = File(mcDir, "versions/$version")
-        val nativesDir = File(mcDir, "natives/$version")
-        val modsDir = File(mcDir, "mods")
         verDir.mkdirs()
-        nativesDir.mkdirs()
-        modsDir.mkdirs()
-
-        val profileFile = File(mcDir, "nairo_profile.json")
-        profileFile.writeText(
+        File(mcDir, "nairo_launch_config.json").writeText(
             """{"username":"$username","version":"$version","renderer":"$renderer","ram":$ram}"""
         )
 
-        lastEventText = "Dizinler oluşturuldu: ${mcDir.absolutePath}"
+        gameStarted = true
+        lastEventText = "Oyun oturumu açıldı ($version • $renderer • ${ram}MB)."
         refreshInfo()
     }
 
@@ -130,30 +126,48 @@ class GameLaunchActivity : AppCompatActivity() {
         var dragStartY = 0f
         var originTx = 0f
         var originTy = 0f
+        var moved = false
 
         btn.setOnTouchListener { v, event ->
-            if (customizeMode) {
-                when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> {
-                        dragStartX = event.rawX
-                        dragStartY = event.rawY
-                        originTx = v.translationX
-                        originTy = v.translationY
-                    }
-                    MotionEvent.ACTION_MOVE -> {
-                        v.translationX = originTx + (event.rawX - dragStartX)
-                        v.translationY = originTy + (event.rawY - dragStartY)
-                    }
-                    MotionEvent.ACTION_UP -> openButtonCustomizeDialog(v as Button)
+            if (!customizeMode) return@setOnTouchListener false
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    dragStartX = event.rawX
+                    dragStartY = event.rawY
+                    originTx = v.translationX
+                    originTy = v.translationY
+                    moved = false
                 }
-                true
-            } else {
-                false
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - dragStartX
+                    val dy = event.rawY - dragStartY
+                    if (abs(dx) > 8f || abs(dy) > 8f) moved = true
+                    v.translationX = originTx + dx
+                    v.translationY = originTy + dy
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (!moved) {
+                        openButtonCustomizeDialog(v as Button)
+                    } else {
+                        lastEventText = "Tuş taşındı: ${v.text}"
+                        refreshInfo()
+                    }
+                }
             }
+            true
         }
 
         btn.setOnClickListener {
             if (!customizeMode) {
+                when (btn.id) {
+                    R.id.btnUp -> posY -= 16f
+                    R.id.btnLeft -> posX -= 16f
+                    R.id.btnRight -> posX += 16f
+                    R.id.btnSpace -> posY -= 24f
+                    R.id.btnShift -> posY += 12f
+                }
+                playerMarker.translationX = posX
+                playerMarker.translationY = posY
                 lastEventText = "Tuş: ${btn.tag}"
                 refreshInfo()
             }
@@ -162,28 +176,24 @@ class GameLaunchActivity : AppCompatActivity() {
 
     private fun openCogwheelMenu() {
         val options = arrayOf(
-            if (customizeMode) "Özelleştirme Modunu Kapat" else "Özelleştirme Modunu Aç (Sürükle/Düzenle)",
-            "Tüm Tuşları Gizle / Göster",
+            if (customizeMode) "Özelleştirme Modunu Kapat" else "Özelleştirme Modunu Aç (Sürükle / Dokun)",
             "Tuş Konum ve Boyutlarını Sıfırla",
             "Launcher Menüsüne Dön"
         )
         AlertDialog.Builder(this)
-            .setTitle("⚙ Pojav Kontrol Ayarları")
+            .setTitle("⚙ Kontrol Özelleştirme")
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> {
                         customizeMode = !customizeMode
-                        lastEventText = if (customizeMode) "Özelleştirme AÇIK" else "Özelleştirme KAPALI"
+                        lastEventText = if (customizeMode) {
+                            "Özelleştirme AÇIK: Tuşu sürükle veya düzenlemek için dokun."
+                        } else {
+                            "Özelleştirme KAPALI."
+                        }
                         refreshInfo()
                     }
                     1 -> {
-                        val anyVisible = customizableButtons.any { it.visibility == View.VISIBLE }
-                        val targetVis = if (anyVisible) View.GONE else View.VISIBLE
-                        customizableButtons.forEach { it.visibility = targetVis }
-                        lastEventText = if (targetVis == View.GONE) "Tuşlar gizlendi." else "Tuşlar gösterildi."
-                        refreshInfo()
-                    }
-                    2 -> {
                         customizableButtons.forEach { b ->
                             b.translationX = 0f
                             b.translationY = 0f
@@ -191,10 +201,10 @@ class GameLaunchActivity : AppCompatActivity() {
                             b.scaleY = 1f
                             b.visibility = View.VISIBLE
                         }
-                        lastEventText = "Tüm tuşlar sıfırlandı."
+                        lastEventText = "Tuşlar sıfırlandı."
                         refreshInfo()
                     }
-                    3 -> finish()
+                    2 -> finish()
                 }
             }
             .show()
@@ -204,11 +214,11 @@ class GameLaunchActivity : AppCompatActivity() {
         val actions = arrayOf(
             "Büyüt (+15%)",
             "Küçült (-15%)",
-            "Keybind Değiştir (F3 / E / TAB / SOL / SAĞ)",
+            "Keybind Değiştir (SPACE / SHIFT / E / F3 / PRI / SEC)",
             "Tuşu Gizle"
         )
         AlertDialog.Builder(this)
-            .setTitle("Tuş Düzenle: ${btn.text}")
+            .setTitle("Düzenle: ${btn.text}")
             .setItems(actions) { _, which ->
                 when (which) {
                     0 -> {
@@ -220,9 +230,16 @@ class GameLaunchActivity : AppCompatActivity() {
                         btn.scaleY = (btn.scaleY * 0.85f).coerceAtLeast(0.5f)
                     }
                     2 -> {
-                        val keyChoices = arrayOf("F3 (DEBUG)", "E (INV)", "TAB", "SOL TIK (PRI)", "SAĞ TIK (SEC)", "F5 (3RD)")
+                        val keyChoices = arrayOf(
+                            "SPACE (ZIPLA)",
+                            "SHIFT (EĞİL)",
+                            "E (INV)",
+                            "F3 (DEBUG)",
+                            "SOL TIK (PRI)",
+                            "SAĞ TIK (SEC)"
+                        )
                         AlertDialog.Builder(this)
-                            .setTitle("Yeni Keybind Seç")
+                            .setTitle("Keybind Seç")
                             .setItems(keyChoices) { _, kIdx ->
                                 val chosen = keyChoices[kIdx]
                                 btn.tag = chosen
@@ -238,80 +255,13 @@ class GameLaunchActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun findJavaBinary(): File? {
-        val ext = getExternalFilesDir(null)
-        val candidates = listOf(
-            "/data/data/com.termux/files/usr/bin/java",
-            "/data/data/com.termux/files/usr/lib/jvm/java-21-openjdk/bin/java",
-            "/data/data/com.termux/files/usr/lib/jvm/java-17-openjdk/bin/java",
-            File(ext, "jre/bin/java").absolutePath,
-            "/sdcard/NairoClient/jre/bin/java"
-        )
-        return candidates.map { File(it) }.firstOrNull { it.exists() && it.canExecute() }
-    }
-
-    private fun tryStartMinecraft() {
-        val javaBin = findJavaBinary()
-        val extDir = getExternalFilesDir(null) ?: filesDir
-        val mcDir = File(extDir, "minecraft")
-        val verJar = File(mcDir, "versions/$version/$version.jar")
-
-        if (javaBin == null) {
-            lastEventText = "JRE bulunamadı! Termux'ta 'pkg install openjdk-21' kurabilir veya JRE'yi ${File(extDir, "jre/bin/java").absolutePath} yoluna koyabilirsin."
-            refreshInfo()
-            return
-        }
-
-        if (!verJar.exists()) {
-            lastEventText = "Sürüm JAR eksik! Önce HAZIRLA'ya bas, sonra ${verJar.absolutePath} konumuna $version client.jar dosyasını koy."
-            refreshInfo()
-            return
-        }
-
-        try {
-            val pb = ProcessBuilder(
-                javaBin.absolutePath,
-                "-Xms512M",
-                "-Xmx${ram}M",
-                "-Djava.library.path=${File(mcDir, "natives/$version").absolutePath}",
-                "-cp",
-                verJar.absolutePath,
-                "net.minecraft.client.main.Main",
-                "--username", username,
-                "--version", version,
-                "--gameDir", mcDir.absolutePath
-            )
-            pb.redirectErrorStream(true)
-            val proc = pb.start()
-            lastEventText = "Minecraft Java süreci başlatıldı ($version - $username)"
-            Thread {
-                val out = proc.inputStream.bufferedReader().use { it.readText() }.takeLast(600)
-                runOnUiThread {
-                    jvmOutputText = out.trim()
-                    refreshInfo()
-                }
-            }.start()
-        } catch (e: Exception) {
-            lastEventText = "JVM Hatası: ${e.message}"
-        }
-        refreshInfo()
-    }
-
     private fun refreshInfo() {
-        val javaBin = findJavaBinary()
-        val extDir = getExternalFilesDir(null) ?: filesDir
-        val verJar = File(extDir, "minecraft/versions/$version/$version.jar")
         tvEngineInfo.text = buildString {
-            appendLine("NAIRO CLIENT • MINECRAFT JAVA BAŞLATICI")
+            appendLine("NAIRO CLIENT • ${if (gameStarted) "OYUN OTURUMU AÇIK" else "HAZIR"}")
             appendLine("Oyuncu      : $username | Sürüm: $version | RAM: ${ram}MB")
             appendLine("İşleyici    : $renderer")
-            appendLine("Java (JRE)  : ${javaBin?.absolutePath ?: "Eksik (JRE gerekli)"}")
-            appendLine("Version JAR : ${if (verJar.exists()) "Hazır (${verJar.absolutePath})" else "Eksik (${verJar.absolutePath})"}")
+            appendLine("Düzenleme   : ${if (customizeMode) "AÇIK (Sürükle/Dokun)" else "KAPALI"}")
             appendLine("Durum       : $lastEventText")
-            if (jvmOutputText.isNotBlank()) {
-                appendLine("--- JVM Çıktısı ---")
-                appendLine(jvmOutputText)
-            }
         }
     }
 }

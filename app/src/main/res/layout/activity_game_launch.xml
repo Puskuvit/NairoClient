@@ -3,29 +3,34 @@
     android:id="@+id/pojavRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#181818">
+    android:background="#171717">
 
-    <!-- Oyun / JVM Durum Alanı -->
-    <ScrollView
+    <FrameLayout
+        android:id="@+id/gameViewport"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginTop="56dp"
-        android:layout_marginBottom="136dp"
-        android:paddingStart="140dp"
-        android:paddingEnd="140dp">
+        android:layout_marginStart="150dp"
+        android:layout_marginTop="54dp"
+        android:layout_marginEnd="180dp"
+        android:layout_marginBottom="132dp"
+        android:background="#222222">
+
+        <View
+            android:id="@+id/playerMarker"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="#EF4444" />
 
         <TextView
             android:id="@+id/tvEngineInfo"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="#242424"
+            android:layout_height="match_parent"
             android:fontFamily="monospace"
-            android:padding="12dp"
+            android:padding="10dp"
             android:textColor="#F3F4F6"
-            android:textSize="12sp" />
-    </ScrollView>
+            android:textSize="11sp" />
+    </FrameLayout>
 
-    <!-- Üst Sol: DEBUG / CHAT / KEYBOA / TAB / 3RD -->
     <LinearLayout
         android:id="@+id/topLeftBar"
         android:layout_width="wrap_content"
@@ -41,7 +46,7 @@
 
             <Button
                 android:id="@+id/btnDebug"
-                android:layout_width="64dp"
+                android:layout_width="62dp"
                 android:layout_height="34dp"
                 android:backgroundTint="#2B2B2B"
                 android:padding="0dp"
@@ -51,7 +56,7 @@
 
             <Button
                 android:id="@+id/btnChat"
-                android:layout_width="56dp"
+                android:layout_width="54dp"
                 android:layout_height="34dp"
                 android:layout_marginStart="4dp"
                 android:backgroundTint="#2B2B2B"
@@ -62,7 +67,7 @@
 
             <Button
                 android:id="@+id/btnKeyboa"
-                android:layout_width="64dp"
+                android:layout_width="62dp"
                 android:layout_height="34dp"
                 android:layout_marginStart="4dp"
                 android:backgroundTint="#2B2B2B"
@@ -73,7 +78,7 @@
 
             <Button
                 android:id="@+id/btnTab"
-                android:layout_width="48dp"
+                android:layout_width="46dp"
                 android:layout_height="34dp"
                 android:layout_marginStart="4dp"
                 android:backgroundTint="#2B2B2B"
@@ -85,7 +90,7 @@
 
         <Button
             android:id="@+id/btn3rd"
-            android:layout_width="48dp"
+            android:layout_width="46dp"
             android:layout_height="32dp"
             android:layout_marginTop="4dp"
             android:backgroundTint="#2B2B2B"
@@ -95,7 +100,6 @@
             android:textSize="10sp" />
     </LinearLayout>
 
-    <!-- Üst Orta: Dişli (Özelleştirme) Butonu -->
     <Button
         android:id="@+id/btnCogwheel"
         android:layout_width="42dp"
@@ -108,7 +112,6 @@
         android:textColor="#FFFFFF"
         android:textSize="16sp" />
 
-    <!-- Üst Sağ: DİZİN HAZIRLA + BAŞLAT + MOUSE -->
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -123,20 +126,9 @@
             android:orientation="horizontal">
 
             <Button
-                android:id="@+id/btnPrepareEnv"
-                android:layout_width="76dp"
-                android:layout_height="34dp"
-                android:backgroundTint="#374151"
-                android:padding="0dp"
-                android:text="HAZIRLA"
-                android:textColor="#FFFFFF"
-                android:textSize="10sp" />
-
-            <Button
                 android:id="@+id/btnLaunchMc"
-                android:layout_width="82dp"
+                android:layout_width="78dp"
                 android:layout_height="34dp"
-                android:layout_marginStart="4dp"
                 android:backgroundTint="#DC2626"
                 android:padding="0dp"
                 android:text="BAŞLAT"
@@ -166,7 +158,6 @@
             android:textSize="10sp" />
     </LinearLayout>
 
-    <!-- Sol Alt: PRI / ▲ / SEC + ◀ / ◇ / ▶ + INV -->
     <LinearLayout
         android:id="@+id/bottomLeftPad"
         android:layout_width="wrap_content"
@@ -182,8 +173,8 @@
 
             <Button
                 android:id="@+id/btnPri"
-                android:layout_width="46dp"
-                android:layout_height="40dp"
+                android:layout_width="48dp"
+                android:layout_height="38dp"
                 android:backgroundTint="#2B2B2B"
                 android:padding="0dp"
                 android:text="PRI"
@@ -192,8 +183,8 @@
 
             <Button
                 android:id="@+id/btnUp"
-                android:layout_width="46dp"
-                android:layout_height="40dp"
+                android:layout_width="48dp"
+                android:layout_height="38dp"
                 android:layout_marginStart="3dp"
                 android:backgroundTint="#2B2B2B"
                 android:padding="0dp"
@@ -203,8 +194,8 @@
 
             <Button
                 android:id="@+id/btnSec"
-                android:layout_width="46dp"
-                android:layout_height="40dp"
+                android:layout_width="48dp"
+                android:layout_height="38dp"
                 android:layout_marginStart="3dp"
                 android:backgroundTint="#2B2B2B"
                 android:padding="0dp"
@@ -221,8 +212,8 @@
 
             <Button
                 android:id="@+id/btnLeft"
-                android:layout_width="46dp"
-                android:layout_height="40dp"
+                android:layout_width="48dp"
+                android:layout_height="38dp"
                 android:backgroundTint="#2B2B2B"
                 android:padding="0dp"
                 android:text="◀"
@@ -230,20 +221,20 @@
                 android:textSize="12sp" />
 
             <Button
-                android:id="@+id/btnCenter"
-                android:layout_width="46dp"
-                android:layout_height="40dp"
+                android:id="@+id/btnSpace"
+                android:layout_width="48dp"
+                android:layout_height="38dp"
                 android:layout_marginStart="3dp"
                 android:backgroundTint="#2B2B2B"
                 android:padding="0dp"
-                android:text="◇"
+                android:text="SPACE"
                 android:textColor="#FFFFFF"
-                android:textSize="12sp" />
+                android:textSize="9sp" />
 
             <Button
                 android:id="@+id/btnRight"
-                android:layout_width="46dp"
-                android:layout_height="40dp"
+                android:layout_width="48dp"
+                android:layout_height="38dp"
                 android:layout_marginStart="3dp"
                 android:backgroundTint="#2B2B2B"
                 android:padding="0dp"
@@ -259,10 +250,20 @@
             android:orientation="horizontal">
 
             <Button
+                android:id="@+id/btnShift"
+                android:layout_width="48dp"
+                android:layout_height="36dp"
+                android:backgroundTint="#2B2B2B"
+                android:padding="0dp"
+                android:text="SHIFT"
+                android:textColor="#FFFFFF"
+                android:textSize="9sp" />
+
+            <Button
                 android:id="@+id/btnInv"
-                android:layout_width="46dp"
-                android:layout_height="40dp"
-                android:layout_marginStart="49dp"
+                android:layout_width="48dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="3dp"
                 android:backgroundTint="#2B2B2B"
                 android:padding="0dp"
                 android:text="INV"
@@ -271,7 +272,6 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Sağ Alt: Koyu Kare Buton -->
     <Button
         android:id="@+id/btnRightPad"
         android:layout_width="44dp"
@@ -284,7 +284,6 @@
         android:textColor="#A3A3A3"
         android:textSize="12sp" />
 
-    <!-- Sanal Mouse İmleci -->
     <View
         android:id="@+id/virtualCursor"
         android:layout_width="18dp"
