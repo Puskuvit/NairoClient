@@ -15,12 +15,17 @@ class GameLaunchActivity : AppCompatActivity() {
         val tvLaunchLog = findViewById<TextView>(R.id.tvLaunchLog)
         val btnBackToMenu = findViewById<Button>(R.id.btnBackToMenu)
 
-        val source = intent.getStringExtra("source") ?: "NairoClient"
-        tvLaunchInfo.text = "Kaynak: $source  •  Oturum Aktif"
+        val version = intent.getStringExtra("version") ?: "1.21.4"
+        val renderer = intent.getStringExtra("renderer") ?: "Vulkan / Angle"
+        val ram = intent.getIntExtra("ram", 3584)
+        val username = intent.getStringExtra("username") ?: "NairoPlayer"
+
+        tvLaunchInfo.text = "Oyuncu: $username • Sürüm: $version • İşleyici: $renderer • RAM: ${ram}MB"
         tvLaunchLog.text = buildString {
-            appendLine("[NairoClient] Oturum başlatma ekranı açıldı.")
-            appendLine("[NairoClient] Arayüz: launcher_menu_ui (Kırmızı Seri)")
-            appendLine("[NairoClient] Dizinler ve oturum günlükleri hazır.")
+            appendLine("[NairoClient] Oyun başlatma oturumu aktif.")
+            appendLine("[NairoClient] Kullanıcı: $username")
+            appendLine("[NairoClient] Sürüm: $version | İşleyici: $renderer | RAM: ${ram}MB")
+            appendLine("[NairoClient] Başlatıcı köprüsü hazır.")
         }
 
         btnBackToMenu.setOnClickListener {
