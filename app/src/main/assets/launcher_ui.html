@@ -1070,7 +1070,7 @@
 
   <script>
     (function() {
-      const INITIAL_STATE = {"version": "1.21.4", "renderer": "Vulkan / Angle", "ram": 3584, "active_account": {"username": "NairoPlayer"}, "logs": ["[NairoClient] Android WebView arayüzü yüklendi."]};
+      const INITIAL_STATE = {"version": "1.21.4", "renderer": "Vulkan / Angle", "ram": 3584, "active_account": {"username": "NairoPlayer"}, "logs": ["[NairoClient] NairoBridge aktif."]};
       const VERSION_CATALOG = [
         { ver: "26.4", cat: "release", tag: "26+ Sürüm", note: "26.4 ana sürüm slotu" },
         { ver: "26.3", cat: "release", tag: "26+ Sürüm", note: "26.3 ana sürüm slotu" },
@@ -1338,20 +1338,11 @@
         }
         state.launching = false;
         syncPlaySummary();
-        const spinnerEl = document.getElementById("loader-spinner");
-        const hintEl = document.getElementById("loader-hint");
-        if (spinnerEl) {
-          spinnerEl.classList.remove("done");
-          spinnerEl.classList.add("warn");
-        }
-        if (hintEl) hintEl.textContent = "Başlatma işlemi durduruldu.";
+        closeLoaderModal();
         setStatus("Başlatma durduruldu (" + state.version + ").");
-
-        fetch("/api/stop", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ version: state.version })
-        }).catch(() => {});
+        if (window.NairoBridge && typeof window.NairoBridge.stopGame === "function") {
+          window.NairoBridge.stopGame(state.version);
+        }
       }
 
       function triggerLaunch() {
@@ -1389,33 +1380,22 @@
         updateLoaderProgress(stages[0][0], stages[0][1]);
         setStatus("Başlatılıyor: Minecraft " + state.version + " (" + state.renderer + ")");
 
-        fetch("/api/launch", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            version: state.version,
-            renderer: state.renderer,
-            ram: state.ram,
-            username: state.username
-          })
-        })
-          .then(async r => {
-            const txt = await r.text();
+        try {
+          if (window.NairoBridge && typeof window.NairoBridge.launchGame === "function") {
+            serverReplyText = window.NairoBridge.launchGame(state.version, state.renderer, Number(state.ram), state.username);
             serverDone = true;
-            serverReplyText = txt;
-            if (!r.ok) {
-              setStatus("Uyarı (" + r.status + "): " + (txt || "Java veya sürüm jar eksik"));
-              if (spinnerEl) spinnerEl.classList.add("warn");
-            } else {
-              setStatus("Sunucu: " + (txt || "Başlatıldı"));
-            }
-          })
-          .catch(err => {
+            setStatus("Başlatıcı: " + serverReplyText);
+          } else {
             serverDone = true;
-            serverReplyText = String(err.message || err);
-            setStatus("Sunucu hatası: " + serverReplyText);
-            if (spinnerEl) spinnerEl.classList.add("warn");
-          });
+            serverReplyText = "Oturum başlatıldı.";
+            setStatus(serverReplyText);
+          }
+        } catch (err) {
+          serverDone = true;
+          serverReplyText = String(err.message || err);
+          setStatus("Başlatma hatası: " + serverReplyText);
+          if (spinnerEl) spinnerEl.classList.add("warn");
+        }
 
         loaderTimer = setInterval(() => {
           if (!state.launching) {
@@ -1463,8 +1443,9 @@
         `).join("");
       }
 
-      function addInstalledItem(title, type, desc, iconUrl) {
+      function addInstalledItem(title, type, desc, iconUrl, slugOrId) {
         const id = (type + "-" + title).toLowerCase().replace(/[^a-z0-9]+/g, "-");
+        setStatus('"' + title + '" (' + type + ') indiriliyor ve ekleniyor...');
         if (!installedItems.some(x => x.id === id)) {
           installedItems.push({
             id,
@@ -1476,7 +1457,18 @@
           });
           renderInstalled();
         }
-        setStatus('"' + title + '" kurulu içerik listesine eklendi.');
+        setTimeout(() => {
+          if (window.NairoBridge && typeof window.NairoBridge.downloadContent === "function") {
+            const res = window.NairoBridge.downloadContent(title, type, state.version, slugOrId || id);
+            if (res && res.startsWith("OK:")) {
+              setStatus('"' + title + '" indirildi ve kurulu listeye eklendi.');
+            } else {
+              setStatus('"' + title + '" listeye eklendi (' + (res || "yerel kayıt") + ').');
+            }
+          } else {
+            setStatus('"' + title + '" kurulu içerik listesine eklendi.');
+          }
+        }, 50);
       }
 
       async function searchModrinth(projectType, inputId, listId, countId) {
@@ -1517,7 +1509,7 @@
                     <div class="item-desc">${desc} • ${dl} indirme</div>
                   </div>
                 </div>
-                <button type="button" class="btn-primary" data-mr-idx="${idx}" data-mr-type="${projectType}" data-mr-title="${escapeAttr(title)}" data-mr-desc="${escapeAttr(desc)}" data-mr-icon="${escapeAttr(iconUrl)}">Ekle</button>
+                <button type="button" class="btn-primary" data-mr-idx="${idx}" data-mr-type="${projectType}" data-mr-title="${escapeAttr(title)}" data-mr-desc="${escapeAttr(desc)}" data-mr-icon="${escapeAttr(iconUrl)}" data-mr-slug="${escapeAttr(hit.slug || hit.project_id || "")}">Ekle</button>
               </div>
             `;
           }).join("");
@@ -1724,7 +1716,7 @@
       document.body.addEventListener("click", e => {
         const addBtn = e.target.closest("[data-mr-title]");
         if (addBtn) {
-          addInstalledItem(addBtn.dataset.mrTitle, addBtn.dataset.mrType, addBtn.dataset.mrDesc, addBtn.dataset.mrIcon);
+          addInstalledItem(addBtn.dataset.mrTitle, addBtn.dataset.mrType, addBtn.dataset.mrDesc, addBtn.dataset.mrIcon, addBtn.dataset.mrSlug);
         }
       });
 
